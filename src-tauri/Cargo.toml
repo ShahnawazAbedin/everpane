@@ -45,3 +45,5 @@ opt-level = 1
 lto = "thin"
 codegen-units = 4
 strip = true
+# No folder names of the PC that builds it inside the program.
+trim-paths = "all"

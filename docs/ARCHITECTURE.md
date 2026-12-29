@@ -164,13 +164,13 @@ More: [SECURITY.md](SECURITY.md) and [EMAIL_PRIVACY.md](EMAIL_PRIVACY.md).
 
 ## 7. Building it
 
-| Task | Command, in the `Everpane` folder |
+| Task | Command, in the project folder |
 |---|---|
 | Install the libraries | `npm install` |
 | Check the interface | `npx tsc --noEmit` |
 | Test the core | `cargo test -p everpane-core`, in `src-tauri` |
 | Start while developing | `npx tauri dev` |
-| Build the program and installer | `npx tauri build` |
+| Build the program and installer (built with Rust 1.101) | `npx tauri build` |
 | Version with simulated mail | `npx tauri build --no-bundle --features simulator` |
 
 The simulated version shows a permanent label in its title bar. The normal version does not contain the simulation at all.

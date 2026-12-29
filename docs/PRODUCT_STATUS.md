@@ -8,7 +8,7 @@ Every section of specs 01–10 with its state in version 0.5.0 (30 December 2026
 |---|---|---|---|
 | 47 | 55 | 15 | 8 |
 
-The Phase column is the original plan. Your upgrade request changed the order: design, performance, Gmail and Image Studio came first.
+The Phase column is the original plan. The order was changed later: design, performance, Gmail and Image Studio came first.
 
 ## 01 Product scope
 
@@ -64,7 +64,7 @@ The Phase column is the original plan. Your upgrade request changed the order: d
 | §8 File references, missing-file detection, relinking | file | 1 | PARTIAL: Everpane keeps its own copies and says when one is missing. No relinking |
 | §9 Migrations, indexes, search, IDs, UTC, money | [DATABASE.md](DATABASE.md) | 1 | DONE |
 | §10 Windows dialogs, notifications, startup, installer | Settings | 1–2 | DONE |
-| §11 Licence review | TECH_DECISIONS §2 | 0, then each phase | PARTIAL: the list is in `THIRD_PARTY_LICENSES.txt`, not yet inside the app or the installer |
+| §11 Licence review | TECH_DECISIONS §2 | 0, then each phase | PARTIAL: the list is in `THIRD_PARTY_LICENSES.txt` and is installed with the program. The app itself does not show it |
 | §12 Local logs, diagnostics export | Settings | 1 | PARTIAL: activity list, no diagnostic export |
 
 ## 04 Data model and storage
@@ -183,7 +183,7 @@ The Phase column is the original plan. Your upgrade request changed the order: d
 
 | Requirement | Where | Status |
 |---|---|---|
-| §1 Phases 0–9 | [ROADMAP.md](ROADMAP.md) | Replaced by the phases of your upgrade request |
+| §1 Phases 0–9 | [ROADMAP.md](ROADMAP.md) | Replaced by a different order, see IMPLEMENTATION_STATUS.md |
 | §2 Test strategy | [TEST_PLAN.md](TEST_PLAN.md) | PARTIAL: see IMPLEMENTATION_STATUS.md |
 | §3 Definition of done | TEST_PLAN | Applied |
 | §4 Release requirements | TEST_PLAN §5 | PARTIAL: installer not signed |

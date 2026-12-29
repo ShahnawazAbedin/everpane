@@ -26,7 +26,7 @@ Version 0.5.0, 30 December 2026. This table follows the list of features asked f
 | **R** | Real answers from Qwen 3.5 4B and Gemma 3 4B in a real Ollama, with invented texts | Useful answers for all six functions. Two faults were found this way and fixed |
 | **V** | Looked at by eye in pictures, dark and light | Done for the main screens |
 | **U** | LifeOS data brought into Everpane and compared value by value: data made with 0.4.0 itself, with mail, documents and a sign-in, everyday data of 0.3.0, two databases in the older format of 0.1.0 and 0.2.0, and two with 20,000 records | 60 checks passed for the older databases. Nothing changed in the content. The old folder stayed as it was |
-| **S** | The installer, operated by its own buttons, as separately named test programs. With 0.5.0: Everpane installed beside LifeOS 0.4.0, refused to copy while LifeOS ran in the background, copied everything after it was closed, then LifeOS and later Everpane uninstalled. With 0.4.0: updating over 0.3.0, and with the other choice, which uninstalls first | Passed. All data kept in every case, also after uninstalling |
+| **S** | The installer, operated by its own buttons, as separately named test programs. With 0.5.0: Everpane installed beside LifeOS 0.4.0, refused to copy while LifeOS ran in the background, copied everything after it was closed, then LifeOS and later Everpane uninstalled. The licence files are installed and are the same as in the project. With 0.4.0: updating over 0.3.0, and with the other choice, which uninstalls first | Passed. All data kept in every case, also after uninstalling |
 
 **Confirmed by hand, with 0.1.0:** installing the app on an everyday PC, and connecting it to a real Gmail account.
 
@@ -185,9 +185,12 @@ For the open questions in [PLAN_OVERVIEW.md](PLAN_OVERVIEW.md), the recommended 
 |---|---|
 | **New name** | LifeOS is now Everpane. The program, its folders, its backups and its entries in Windows Credential Manager have the new name. |
 | **Bring your data over** | At the first start, or later in Settings → Backup and data. Records, documents, settings and the Gmail sign-in are copied and checked. LifeOS stays as it was until you uninstall it. |
+| **Open source** | Everpane is under the MIT licence. The licence and the list of outside parts are installed with the program. The program contains no folder names of the PC that built it. |
 | **Backups** | New backups end in `.everpanebackup`. Backups made with LifeOS can still be restored. |
 | **Fixed: sign-in after a restore** | A backup can contain the mail of another Gmail account. Everpane now asks for a new sign-in then, so that the mail of two accounts cannot be mixed. |
 | **Fixed: theme after a restore** | The theme of the backup is used at once, not only after a restart. |
+| **Fixed: buttons in Email Intelligence** | The first button of a suggestion was stretched over the whole line. |
+| **Fixed: line above a picture** | Image Studio could show a thin dashed line at the edge of a picture. |
 
 The database format did not change since 0.3.0.
 

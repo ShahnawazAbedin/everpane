@@ -1,3 +1,5 @@
+> **This is the original specification, from before the app was built.** The app was first called LifeOS and is now [Everpane](../README.md). What was really built is in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md). Apart from this note, the specification files are unchanged.
+
 # LifeOS – Complete Product Specification Pack
 
 This folder contains the product requirements and implementation guidance for **LifeOS**, a lightweight, local-first Windows desktop workspace that brings personal productivity, learning, research, career applications, file utilities, and everyday administration into one organized application.
