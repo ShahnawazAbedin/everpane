@@ -1,6 +1,6 @@
 # Development roadmap
 
-> **First plan, kept for reference.** What was really built is in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
+> **First plan, kept for reference.** The present plan for the next versions is in the [README](../README.md#what-comes-next). What was really built is in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
 
 The phase numbers match spec 10. Items marked **+** were missing from the phase list or moved earlier; the reasons are in [REQUIREMENTS_REVIEW.md](REQUIREMENTS_REVIEW.md).
 

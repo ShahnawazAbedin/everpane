@@ -29,7 +29,7 @@ What Everpane 0.5.0 does not do, or not fully. Nothing in this list is presented
 - Tasks have no category field and no record of the time actually spent. Tags and links are available.
 - Quiet hours are the same every day and have **no exceptions**: urgent reminders wait as well. Everpane tells you when you set a reminder into them.
 - There are no settings per kind of notification.
-- Quick capture needs a day with a time. "Remind me at 18:00 today" is understood, "remind me at 18:00" leaves the day and time for you to fill in.
+- Quick capture needs a day with a time. "Remind me at 18:00 today" is understood, "remind me at 18:00" leaves the day and time for you to fill in. A leftover word can stay in the name, for example "at". Look at the preview before you save.
 - Reminders need Everpane running. If the PC was off, a missed reminder appears at the next start.
 - Windows shows the messages of a program under its own name only after installation.
 - Quick capture works while the Everpane window is active. There is no shortcut that works in other programs.

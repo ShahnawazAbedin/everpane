@@ -168,14 +168,9 @@ For the open questions in [PLAN_OVERVIEW.md](PLAN_OVERVIEW.md), the recommended 
 - One Google account, with the "Personal" type of Google project.
 - Word conversion uses your installed Word.
 
-## 7. Next steps, in a useful order
+## 7. Next steps
 
-1. Compare the suggestions with real mail and correct rules that miss or misread something.
-2. Find tasks in emails with the model on this PC, each with the sentence it comes from.
-3. Custom stages for applications.
-4. PDF compression and passwords.
-5. Study goals and revision.
-6. Google Calendar.
+The plan for the next versions is in the [README](../README.md#what-comes-next).
 
 ## 8. What changed
 
