@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Everpane wireframes</title>
+<style>
+:root{--r1:6px;--r2:10px;--r3:16px;--font:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+[data-theme=dark]{color-scheme:dark;--bg:#12161D;--surface:#1A1F28;--elev:#222834;--glass:rgba(30,36,47,.66);--card:rgba(34,40,52,.72);--line:rgba(255,255,255,.09);--text:#E7EAF0;--muted:#9FA8B8;--pri:#5EC4B6;--onpri:#0B1F1C;--sec:#A9B4F2;--ok:#6CC28A;--warn:#E0AE57;--bad:#EE8279;--info:#74ADEB;--glow1:rgba(64,120,130,.38);--glow2:rgba(74,86,150,.34);--shadow:0 18px 50px rgba(0,0,0,.42);--sel:rgba(94,196,182,.13)}
+[data-theme=light]{color-scheme:light;--bg:#ECEFF4;--surface:#FFFFFF;--elev:#F7F9FC;--glass:rgba(255,255,255,.68);--card:rgba(255,255,255,.84);--line:rgba(20,30,50,.12);--text:#1A2130;--muted:#525C70;--pri:#0A6F64;--onpri:#FFFFFF;--sec:#4A57B5;--ok:#1B7344;--warn:#855200;--bad:#B0322A;--info:#1C5CA3;--glow1:rgba(120,190,185,.42);--glow2:rgba(150,162,225,.36);--shadow:0 18px 50px rgba(40,55,90,.18);--sel:rgba(10,111,100,.09)}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--muted) transparent}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 var(--font)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:16px 24px 12px}
+.top h1{font-size:20px;font-weight:600}
+.top p{color:var(--muted);flex:1 1 320px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;padding:0 24px 14px}
+.tabs button,.seg button{border:1px solid transparent;background:none;border-radius:var(--r1);padding:6px 11px;color:var(--muted)}
+.tabs button[aria-selected=true]{background:var(--sel);color:var(--text);border-color:var(--line);font-weight:600}
+.frame{position:relative;margin:0 24px;border:1px solid var(--line);border-radius:var(--r3);overflow:hidden;box-shadow:var(--shadow);background:radial-gradient(620px 460px at 4% 12%,var(--glow1),transparent 70%),radial-gradient(760px 420px at 62% -8%,var(--glow2),transparent 70%),var(--bg);display:grid;grid-template-columns:228px minmax(0,1fr);height:800px}
+.side{background:var(--glass);backdrop-filter:blur(18px);border-right:1px solid var(--line);padding:12px 10px;overflow:auto}
+.brand{font-weight:650;font-size:16px;padding:4px 8px 12px}
+.side details{margin-bottom:6px}
+.side summary{list-style:none;cursor:pointer;color:var(--muted);font-size:12px;font-weight:600;padding:5px 8px;border-radius:var(--r1);display:flex;justify-content:space-between}
+.side summary::-webkit-details-marker{display:none}
+.side summary::after{content:"";width:6px;height:6px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);margin:5px 3px 0 0}
+.side details[open] summary::after{transform:rotate(45deg);margin-top:3px}
+.nav{display:flex;width:100%;justify-content:space-between;gap:8px;border:0;background:none;text-align:left;padding:6px 8px 6px 11px;border-radius:var(--r1);border-left:3px solid transparent}
+.nav[disabled]{cursor:default}
+.nav:not([disabled]):hover{background:var(--sel)}
+.nav.on{background:var(--sel);border-left-color:var(--pri);font-weight:600}
+.count{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.main{display:grid;grid-template-rows:52px minmax(0,1fr);min-width:0;position:relative}
+.bar{background:var(--glass);backdrop-filter:blur(18px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 16px}
+.crumb{color:var(--muted);white-space:nowrap}.crumb b{color:var(--text);font-weight:600}
+.search{flex:1;max-width:420px;margin:0 auto;display:flex;justify-content:space-between;border:1px solid var(--line);background:var(--surface);border-radius:var(--r1);padding:6px 10px;color:var(--muted)}
+kbd{font:12px var(--font);border:1px solid var(--line);border-radius:4px;padding:0 5px}
+.btn{border:1px solid var(--line);background:var(--elev);border-radius:var(--r1);padding:6px 12px;white-space:nowrap}
+.btn.p{background:var(--pri);color:var(--onpri);border-color:transparent;font-weight:600}
+.btn.d{color:var(--bad);border-color:currentColor;background:none}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.body{overflow:auto;padding:20px 22px 28px}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 12px;margin-bottom:16px}
+.head h2{font-size:26px;font-weight:600;line-height:1.2}
+.head .sub{color:var(--muted)}
+.head .right{margin-left:auto;display:flex;gap:8px}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r2);padding:14px 16px;min-width:0}
+.solid{background:var(--surface)}
+.card>header{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}
+.card h3{font-size:14px;font-weight:600}
+.src{color:var(--muted);font-size:12px;white-space:nowrap}
+.row{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row>.g{flex:1;min-width:0}
+.m{color:var(--muted);font-size:12.5px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}.info{color:var(--info)}.sec{color:var(--sec)}
+.box{width:15px;height:15px;border:1.5px solid var(--muted);border-radius:4px;flex:none;transform:translateY(2px);display:inline-block}
+.box.x{background:var(--pri);border-color:var(--pri);box-shadow:inset 0 0 0 2.5px var(--surface)}
+.box.h{background:linear-gradient(var(--pri),var(--pri)) center/7px 2px no-repeat}
+.prog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:8px 0}
+.prog i{display:block;height:100%;background:var(--pri)}
+.chip{display:inline-flex;gap:6px;border:1px solid var(--line);border-radius:var(--r1);padding:2px 8px;font-size:12.5px;background:var(--elev);white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap}
+.st::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.st.hollow::before{background:none;border:2px solid currentColor}
+.st.sq::before{border-radius:2px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r1);background:var(--surface);padding:2px}
+.seg button{padding:4px 11px}
+.seg button[aria-pressed=true]{background:var(--sel);color:var(--text);font-weight:600}
+.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r2);background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;background:var(--elev)}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+tr.sel td{background:var(--sel)}tr.sel td:first-child{box-shadow:inset 3px 0 var(--pri)}
+td.group{background:var(--elev);font-weight:600;font-size:12.5px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:16px}
+.panel h3{font-size:16px;font-weight:600;margin-bottom:10px}
+dl{display:grid;grid-template-columns:96px 1fr;gap:7px 10px;margin:0 0 14px;font-size:13px}
+dt{color:var(--muted)}dd{margin:0}
+.lab{font-size:12px;font-weight:600;color:var(--muted);margin:14px 0 6px}
+.board{display:grid;grid-template-columns:repeat(5,minmax(176px,1fr));gap:10px;overflow-x:auto}
+.col{background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:10px}
+.col h3{font-size:13px;font-weight:600;display:flex;justify-content:space-between;margin-bottom:8px}
+.tile{border:1px solid var(--line);border-radius:var(--r1);background:var(--elev);padding:9px 10px;margin-bottom:8px}
+.tree{font-size:13.5px}.tree div{display:flex;gap:9px;align-items:center;padding:6px 8px;border-radius:var(--r1)}
+.tree .box{transform:none}.tree .l1{padding-left:28px}.tree .l2{padding-left:52px}
+.tree .end{margin-left:auto}.tree .cur{background:var(--sel)}
+.timer{font-size:38px;font-weight:300;font-variant-numeric:tabular-nums;line-height:1.1}
+.pipe{display:flex;gap:4px;margin:4px 0 16px;overflow-x:auto}
+.pipe span{flex:1;min-width:88px;font-size:12px;color:var(--muted);border-top:3px solid var(--line);padding-top:6px}
+.pipe .done{border-color:var(--pri)}.pipe .now{border-color:var(--pri);color:var(--text);font-weight:600}
+.sub-tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}
+.sub-tabs span{padding:8px 12px;color:var(--muted);white-space:nowrap}
+.sub-tabs .on{color:var(--text);font-weight:600;box-shadow:inset 0 -2px var(--pri)}
+.drop{border:1.5px dashed var(--muted);border-radius:var(--r2);padding:16px;text-align:center;color:var(--muted);margin-bottom:12px}
+.field{display:grid;gap:4px;margin-bottom:12px}
+.field>span{font-size:12.5px;color:var(--muted)}
+.field .in{border:1px solid var(--line);background:var(--elev);border-radius:var(--r1);padding:7px 10px}
+.opt{display:flex;gap:8px;align-items:flex-start;padding:4px 0}
+.opt i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--muted);flex:none;margin-top:3px}
+.opt i.on{border:4.5px solid var(--pri)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pic{height:112px;border-radius:var(--r1);background:linear-gradient(168deg,#7fa6b8 0 42%,#4c6a5b 42% 66%,#2f453c 66%)}
+.msg{border:1px solid var(--line);border-left:3px solid var(--info);background:var(--elev);border-radius:var(--r1);padding:9px 12px;font-size:13px}
+.msg.w{border-left-color:var(--warn)}.msg.b{border-left-color:var(--bad)}.msg.g{border-left-color:var(--ok)}
+.stack>*+*{margin-top:10px}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.sw div{font-size:12px;color:var(--muted)}.sw i{display:block;height:44px;border-radius:var(--r1);border:1px solid var(--line);margin-bottom:4px}
+.notes{margin:16px 24px 36px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px 28px;color:var(--muted);max-width:1300px}
+.notes b{color:var(--text);font-weight:600}
+[data-fx=off] .side,[data-fx=off] .bar,[data-fx=off] .card{backdrop-filter:none;background:var(--surface)}
+[data-fx=off] .frame{background:var(--bg)}
+@media(prefers-reduced-transparency:reduce){.side,.bar,.card{backdrop-filter:none;background:var(--surface)}}
+@media(max-width:1080px){.frame{grid-template-columns:1fr;height:auto}.side{display:none}.split{grid-template-columns:1fr}.grid>*{grid-column:span 12!important}.body{overflow:visible}.crumb{display:none}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Everpane wireframes</h1>
+  <p>Design proposal for review. All names, dates and figures are example content, not real data. Buttons inside the screens show placement only.</p>
+  <div class="seg" role="group" aria-label="Theme"><button data-set="dark" aria-pressed="true">Dark</button><button data-set="light" aria-pressed="false">Light</button></div>
+  <div class="seg" role="group" aria-label="Effects"><button data-fx-set="on" aria-pressed="true">Glass</button><button data-fx-set="off" aria-pressed="false">Reduced effects</button></div>
+</div>
+<div class="tabs" role="tablist" id="tabs"></div>
+<div class="frame">
+  <aside class="side" id="side" aria-label="Sidebar"></aside>
+  <div class="main">
+    <div class="bar"><span class="crumb" id="crumb"></span><span class="search"><span>Search or run a command</span><kbd>Ctrl K</kbd></span><span class="btn">Capture <kbd>Ctrl N</kbd></span><span class="btn" id="bell">3 new</span></div>
+    <div class="body" id="body" tabindex="0"></div>
+  </div>
+</div>
+<div class="notes" id="notes"></div>
+
+<script>
+const NAV=[["Pinned",[["Today","",""],["PhD & Academic","apps",""]],1],
+["Home",[["Overview","overview",""],["Today","",5],["Notifications","",3],["Activity","",""]],1],
+["Productivity",[["Tasks","tasks",12],["Calendar","",""],["Waiting For","",2],["Reviews","",""],["Email Review","email",4]],1],
+["Career",[["PhD & Academic","apps",5],["Jobs","",3],["Opportunities","",5],["Contacts","",""]],1],
+["Learning",[["Study Dashboard","study",""],["Subjects & Courses","",""],["Roadmaps","",""],["Revision","",2]],0],
+["Work",[["General Projects","",""],["Research Workspace","research",""],["Knowledge Vault","",""]],0],
+["Tools",[["Document Studio","",""],["Image Studio","studio",""],["File & Utility Center","",""]],0],
+["Personal",[["Expenses","",""],["Budgets","",""],["Reports","",""]],0],
+["System",[["Integrations","integrations",""],["Settings","",""],["Backup & Recovery","",""]],0]];
+
+const row=(a,b,c="")=>`<div class="row"><div class="g">${a}</div><div class="num ${c}">${b}</div></div>`;
+const task=(t,m,r,c="")=>`<div class="row"><span class="box"></span><div class="g">${t}<div class="m">${m}</div></div><div class="num ${c}">${r}</div></div>`;
+const card=(n,t,s,b)=>`<section class="card" style="grid-column:span ${n}"><header><h3>${t}</h3><span class="src">${s}</span></header>${b}</section>`;
+const prog=p=>`<div class="prog"><i style="width:${p}%"></i></div>`;
+const head=(t,s,r="")=>`<div class="head"><div><h2>${t}</h2><div class="sub">${s}</div></div><div class="right">${r}</div></div>`;
+
+const S={
+overview:{tab:"Overview",group:"Home",title:"Overview",html:()=>head("Tuesday, 29 December","2 overdue, 3 due today, 2 follow-ups",`<span class="btn">Customize</span>`)+`<div class="grid">`+
+card(5,"Top three today","Tasks",task("Send revised proposal to Prof. Example","PhD in Example Studies","16:00","warn")+task("Upload transcript","Example University application","Today")+task("Review linear algebra, unit 3","Study plan","45 min"))+
+card(4,"Overdue and due","Tasks",task("Renew passport","Personal","2 days late","bad")+task("Confirm referee","Example Scholarship","1 day late","bad")+task("Read two papers","Example research","Today"))+
+card(3,"Follow-ups due","Waiting For",row("Prof. Example<div class='m'>Proposal feedback</div>","Today","warn")+row("Registrar<div class='m'>Certificate</div>","Today","warn"))+
+card(4,"Continue learning","Study",`<b>Eigenvalues</b><div class="m">Linear Algebra, module 3</div>${prog(58)}<div class="m">14 of 24 topics done. Skipped topics not counted.</div><div style="margin-top:10px"><span class="btn p">Start session</span></div>`)+
+card(4,"Next milestones","Projects & research",row("Finish literature review<div class='m'>Example research</div>","8 Jan")+row("Prototype demo<div class='m'>Example app</div>","15 Jan")+row("Submit abstract<div class='m'>Example conference</div>","22 Jan"))+
+card(4,"Application deadlines","Career",row("Example University, PhD","4 days","warn")+row("Example Institute, PhD","17 days")+row("Sample College, Master's","34 days"))+
+card(4,"Recent file jobs","Tools",row("Compress 12 images","<span class='st ok'>12 done</span>")+row("Merge application PDFs","<span class='st ok'>Done</span>"))+
+card(4,"December spending","Expenses",row("USD 412.50 of 600.00","69%")+prog(69)+row("JPY 18,400","No budget"))+
+card(4,"Revision due","Learning",row("Matrix rank","Today")+row("Probability basics","Tomorrow"))+`</div>`,
+notes:[["Every widget names its source.","Clicking a row opens the real record."],["No blur on cards.","Only the sidebar and top bar are glass."],["Currencies are never added together.","Each has its own line."]]},
+
+tasks:{tab:"Tasks",group:"Productivity",title:"Tasks",html:()=>head("Tasks","12 open, 2 overdue",`<span class="btn p">New task</span>`)+
+`<div class="tools"><div class="seg"><button aria-pressed="true" tabindex="-1">List</button><button aria-pressed="false" tabindex="-1">Board</button><button aria-pressed="false" tabindex="-1">Calendar</button></div><span class="chip">Status: open</span><span class="chip">Priority: any</span><span class="chip">Linked to: any</span><span class="chip">Group: date</span></div>
+<div class="split"><div class="wrap"><table><tr><th>Task</th><th>Priority</th><th>Linked to</th><th>Due</th></tr>
+<tr><td class="group" colspan="4">Overdue, 2</td></tr>
+<tr><td>Renew passport</td><td>High</td><td class="m">None</td><td class="bad num">27 Dec</td></tr>
+<tr><td>Confirm referee</td><td>High</td><td>Example Scholarship</td><td class="bad num">28 Dec</td></tr>
+<tr><td class="group" colspan="4">Today, 3</td></tr>
+<tr class="sel"><td>Send revised proposal to Prof. Example</td><td class="warn">Urgent</td><td>Example University, PhD</td><td class="num">16:00</td></tr>
+<tr><td>Upload transcript</td><td>Normal</td><td>Example University, PhD</td><td class="num">Today</td></tr>
+<tr><td>Read two papers</td><td>Normal</td><td>Example research</td><td class="num">Today</td></tr>
+<tr><td class="group" colspan="4">This week, 2</td></tr>
+<tr><td>Weekly review <span class="m">repeats weekly</span></td><td>Normal</td><td class="m">None</td><td class="num">1 Jan</td></tr>
+<tr><td>Draft methods section</td><td>High</td><td>Example paper</td><td class="num">2 Jan</td></tr></table></div>
+<aside class="panel"><h3>Send revised proposal to Prof. Example</h3><dl><dt>Status</dt><dd><span class="st info">In progress</span></dd><dt>Due</dt><dd>Today, 16:00<div class="m">Asia/Tokyo</div></dd><dt>Priority</dt><dd class="warn">Urgent</dd><dt>Reminder</dt><dd>1 hour before</dd><dt>Estimate</dt><dd>1 h 30 min</dd></dl>
+<div class="lab">Subtasks, 1 of 3</div><div class="opt"><span class="box x"></span>Apply comments</div><div class="opt"><span class="box"></span>Check word limit</div><div class="opt"><span class="box"></span>Export PDF</div>
+<div class="lab">Linked records</div><div class="chips"><span class="chip"><span class="m">Application</span>Example University</span><span class="chip"><span class="m">Contact</span>Prof. Example</span><span class="chip"><span class="m">File</span>proposal_v3.docx</span></div>
+<div style="margin-top:16px;display:flex;gap:8px"><span class="btn p">Complete</span><span class="btn">Wait for reply</span></div></aside></div>`,
+notes:[["One task, many links.","The task appears in the application, contact and Today views without copies."],["Time zone is visible","whenever a task has a time."],["\"Wait for reply\"","completes the task and opens a Waiting For item with the person filled in."]]},
+
+email:{tab:"Email Review",group:"Productivity",title:"Email Review",html:()=>head("Email Review","4 suggestions. Nothing is created until you approve it.",`<span class="btn">Sync now</span>`)+
+`<div class="split" style="grid-template-columns:minmax(0,1fr) 400px"><div class="wrap"><table><tr><th>Suggestion</th><th>From</th><th>Confidence</th></tr>
+<tr class="sel"><td>Task: send two writing samples<div class="m">Suggested date: 8 Jan</div></td><td>Prof. Example</td><td>High</td></tr>
+<tr><td>Waiting for: interview time</td><td>Example HR</td><td>Medium</td></tr>
+<tr><td>Link: application received</td><td>Example University</td><td>High</td></tr>
+<tr><td>Task: confirm meeting</td><td>A. Colleague</td><td>Low</td></tr></table></div>
+<aside class="panel"><h3>Send two writing samples</h3><div class="msg"><b>Why this was suggested</b><br>Contains a request (“could you send”), a date (“by Friday 8 January”) and a known contact.</div>
+<div class="lab">Original message, loaded from Gmail and not stored</div><div class="msg" style="border-left-color:var(--line)">“...before we go further, could you send me two writing samples by Friday 8 January?...”</div>
+<div class="lab">Will create</div><dl><dt>Task</dt><dd>Send two writing samples</dd><dt>Due</dt><dd>Fri, 8 Jan</dd><dt>Link to</dt><dd>Example University, PhD</dd></dl>
+<div style="display:flex;gap:8px"><span class="btn p">Create task</span><span class="btn">Edit</span><span class="btn">Dismiss</span></div></aside></div>`,
+notes:[["Added screen.","The specification has no place for Gmail suggestions."],["The reason is always shown.","Without AI, it is the rule that matched."],["Dismissed suggestions stay dismissed","after the next sync."]]},
+
+apps:{tab:"Applications",group:"Career",title:"PhD & Academic",html:()=>head("PhD & Academic","5 active, 1 deadline this week",`<span class="btn">Export</span><span class="btn p">New application</span>`)+
+`<div class="tools"><div class="seg" id="appview"><button data-v="table" aria-pressed="true">Table</button><button data-v="board" aria-pressed="false">Board</button></div><span class="chip">Country: any</span><span class="chip">Funding: any</span><span class="chip">Stage: active</span></div>
+<div data-view="table"><div class="wrap"><table><tr><th>Program</th><th>Supervisor</th><th>Stage</th><th>Documents</th><th>Deadline</th><th>Next action</th></tr>
+<tr class="sel"><td>PhD in Example Studies<div class="m">Example University, Japan</div></td><td>Prof. Example</td><td><span class="st warn">Preparing</span></td><td class="num">4 of 6</td><td class="num warn">2 Jan, 17:00<div class="m">Asia/Tokyo</div></td><td>Upload transcript</td></tr>
+<tr><td>PhD in Sample Science<div class="m">Example Institute, Germany</div></td><td>Dr. Sample</td><td><span class="st hollow info">Awaiting reply</span><div class="bad m" style="color:var(--bad)">Follow-up due</div></td><td class="num">2 of 5</td><td class="num">15 Jan<div class="m">Europe/Berlin</div></td><td>Send follow-up</td></tr>
+<tr><td>Research Master's<div class="m">Sample College, Canada</div></td><td class="m">Not chosen</td><td><span class="st hollow sec">Researching</span></td><td class="num">0 of 4</td><td class="num">1 Feb</td><td>Shortlist supervisors</td></tr>
+<tr><td>PhD in Applied Examples<div class="m">Example Tech, Sweden</div></td><td>Prof. Demo</td><td><span class="st sq info">Under review</span></td><td class="num">6 of 6</td><td class="num m">Submitted 1 Dec</td><td>Wait until 1 Mar</td></tr>
+<tr><td>Example Foundation award<div class="m">Scholarship</div></td><td class="m">None</td><td><span class="st sq ok">Interview</span></td><td class="num">5 of 5</td><td class="num">Interview 12 Jan</td><td>Prepare slides</td></tr></table></div></div>
+<div data-view="board" hidden><div class="board">
+<div class="col"><h3>Researching<span class="count">1</span></h3><div class="tile">Research Master's<div class="m">Sample College</div></div></div>
+<div class="col"><h3>Awaiting reply<span class="count">1</span></h3><div class="tile">PhD in Sample Science<div class="m bad" style="color:var(--bad)">Follow-up due</div></div></div>
+<div class="col"><h3>Preparing<span class="count">1</span></h3><div class="tile">PhD in Example Studies<div class="m warn" style="color:var(--warn)">2 Jan, 17:00</div>${prog(66)}<div class="m">4 of 6 documents</div></div></div>
+<div class="col"><h3>Under review<span class="count">1</span></h3><div class="tile">PhD in Applied Examples<div class="m">Submitted 1 Dec</div></div></div>
+<div class="col"><h3>Interview<span class="count">1</span></h3><div class="tile">Example Foundation award<div class="m">12 Jan</div></div></div></div></div>`,
+notes:[["Follow-up due is a badge.","The application keeps its real stage."],["Deadlines show the institution's time zone,","so a deadline abroad is not misread."],["Try Table and Board.","Cards can also be moved by keyboard."]]},
+
+study:{tab:"Study",group:"Learning",title:"Study Dashboard",html:()=>head("Study Dashboard","3 h 20 min logged this week, goal 6 h",`<span class="btn">Plan week</span>`)+
+`<div class="grid">${card(4,"Session running","Linear Algebra",`<div class="timer">24:18</div><div class="m">Eigenvalues. Started 10:05, paused once.</div><div style="display:flex;gap:8px;margin-top:12px"><span class="btn">Pause</span><span class="btn p">Finish</span></div>`)}
+${card(4,"Next up","Order is yours to change",row("Diagonalization<div class='m'>Prerequisite completed</div>","1")+row("Bayes' theorem<div class='m'>You pinned this</div>","2")+row("Regression basics<div class='m'>Target date 10 Jan</div>","3"))}
+${card(4,"Revision due","Learning",row("Matrix rank<div class='m'>Last time: difficult</div>","Today","warn")+row("Probability basics<div class='m'>Last time: easy</div>","Tomorrow")+`<span class="btn" style="display:inline-block;margin-top:8px">Start revision</span>`)}
+<section class="card solid" style="grid-column:span 8"><header><h3>Linear Algebra</h3><span class="src">58% complete, by topics</span></header><div class="tree">
+<div><b>Module 2: Vector spaces</b><span class="end m">6 of 6</span></div>
+<div><b>Module 3: Matrices</b><span class="end m">3 of 6</span></div>
+<div class="l1"><span class="box x"></span>Rank and nullity<span class="end m">Mastery: confident</span><span class="st warn">Needs revision</span></div>
+<div class="l1 cur"><span class="box h"></span><b>Eigenvalues</b><span class="end m">Mastery: basic</span><span class="st info">Learning</span></div>
+<div class="l2"><span class="box x"></span>Characteristic polynomial<span class="end m">Not rated</span><span class="st ok">Completed</span></div>
+<div class="l2"><span class="box"></span>Geometric meaning<span class="end m">Not rated</span><span class="st hollow sec">Not started</span></div>
+<div class="l1"><span class="box"></span>Diagonalization<span class="end m">Not rated</span><span class="st hollow sec">Planned</span></div></div></section>
+<section class="card" style="grid-column:span 4"><header><h3>Active paths</h3><span class="src">Roadmaps</span></header>Machine learning foundations${prog(41)}<div class="m">Milestone: finish mathematics, 31 Jan</div><div style="height:12px"></div>Academic writing${prog(20)}<div class="m">Milestone: first draft, 15 Feb</div></section></div>`,
+notes:[["Three separate facts:","status, mastery rating and time. None is calculated from another."],["Next Up explains itself.","You can reorder, pin or remove anything."],["The progress rule is stated","beside the percentage."]]},
+
+research:{tab:"Research",group:"Work",title:"Research Workspace",html:()=>head("Example research project","Next milestone: finish literature review, 8 Jan",`<span class="btn p">Add paper</span>`)+
+`<div class="pipe"><span class="done">Idea</span><span class="now">Literature review</span><span>Research design</span><span>Implementation</span><span>Experiments</span><span>Analysis</span><span>Writing</span><span>Submission</span><span>Revision</span><span>Published</span></div>
+<div class="sub-tabs"><span>Overview</span><span class="on">Literature</span><span>Methodology</span><span>Datasets</span><span>Experiments</span><span>Writing & Publications</span><span>Tasks</span></div>
+<div class="tools"><span class="chip">Status: any</span><span class="chip">Year: 2022 and later</span><span class="chip">Venue: any</span><span class="chip">Import RIS or BibTeX</span></div>
+<div class="split"><div class="wrap"><table><tr><th>Paper</th><th>Year</th><th>Venue</th><th>Status</th><th>PDF</th></tr>
+<tr class="sel"><td>An example method for sample data<div class="m">Author, Author and Author</div></td><td class="num">2025</td><td>Example Conf.</td><td><span class="st info">Reading</span></td><td>Yes</td></tr>
+<tr><td>A survey of example approaches<div class="m">Author and Author</div></td><td class="num">2024</td><td>Sample Journal</td><td><span class="st ok">Summarized</span></td><td>Yes</td></tr>
+<tr><td>Benchmarking the examples<div class="m">Author et al.</div></td><td class="num">2023</td><td>Example Conf.</td><td><span class="st sq ok">Cited</span></td><td class="warn">File missing</td></tr>
+<tr><td>Limits of sampling<div class="m">Author</div></td><td class="num">2022</td><td>Preprint</td><td><span class="st hollow sec">To read</span></td><td class="m">None</td></tr></table></div>
+<aside class="panel"><h3>An example method for sample data</h3><dl><dt>Question</dt><dd>Does the method work with few labels?</dd><dt>Datasets</dt><dd>Two public sets</dd><dt>Findings</dt><dd>Better on small data, slower to train</dd><dt>Limitations</dt><dd>One language only</dd></dl><div class="lab">Relevance to this project</div><p>Baseline for experiment 2.</p><div class="lab">Linked</div><div class="chips"><span class="chip"><span class="m">Experiment</span>Baseline</span><span class="chip"><span class="m">Topic</span>Regression basics</span></div></aside></div>`,
+notes:[["A paper is stored once","and can serve several projects, each with its own relevance note."],["Missing files are flagged","with an offer to find them again."],["Stages can be changed","for each project."]]},
+
+studio:{tab:"Image Studio",group:"Tools",title:"Image Studio",html:()=>head("Compress to a target size","Originals are never changed",`<span class="btn">History</span>`)+
+`<div class="split"><div><div class="drop">Drop images here, or <u>browse</u><div class="m">JPG, PNG, WebP, BMP, TIFF</div></div>
+<div class="wrap"><table><tr><th>File</th><th>Original</th><th>Result</th><th>Quality</th><th>Status</th></tr>
+<tr class="sel"><td>passport_photo.jpg</td><td class="num">2.4 MB<div class="m">3000 × 4000</div></td><td class="num">98 KB<div class="m">900 × 1200</div></td><td class="num">82</td><td><span class="st ok">Under 100 KB</span></td></tr>
+<tr><td>certificate.png</td><td class="num">1.1 MB<div class="m">1654 × 2339</div></td><td class="num">141 KB<div class="m">1240 × 1754</div></td><td class="num">60</td><td><span class="st hollow warn">Target missed</span><div class="m">Smallest readable result</div></td></tr>
+<tr><td>scan_02.tif</td><td class="num">8.0 MB</td><td class="num m">Working</td><td></td><td>${prog(45)}</td></tr>
+<tr><td>notes.jpg</td><td class="num">12 KB</td><td class="m">None</td><td></td><td><span class="st sq bad">Failed</span><div class="m">Not an image, despite its name</div></td></tr></table></div>
+<div class="lab">Before and after</div><div class="pair"><div><div class="pic"></div><div class="m">Original, 2.4 MB</div></div><div><div class="pic"></div><div class="m">Result, 98 KB, 96% smaller</div></div></div></div>
+<aside class="panel"><h3>Options</h3><div class="field"><span>Maximum size</span><div class="in">100 KB</div></div><div class="field"><span>Format</span><div class="in">JPEG</div></div><div class="msg w">certificate.png has transparent areas. JPEG will make them white.</div>
+<div class="lab">If quality alone is not enough</div><div class="opt"><i></i>Keep dimensions</div><div class="opt"><i class="on"></i>Allow smaller dimensions</div><div class="lab">Privacy</div><div class="opt"><span class="box x"></span>Remove location and camera details</div><div class="field" style="margin-top:12px"><span>Save to</span><div class="in">Documents\\Everpane Output</div></div><div style="display:flex;gap:8px"><span class="btn">Cancel rest</span><span class="btn">Open folder</span></div></aside></div>`,
+notes:[["A missed target is reported,","never hidden."],["Each file has its own result.","One failure does not stop the batch."],["Document Studio uses the same layout,","with page thumbnails in place of the preview."]]},
+
+integrations:{tab:"Integrations",group:"System",title:"Integrations",html:()=>head("Integrations","Everpane works fully without any of these")+
+`<div class="grid"><section class="card solid" style="grid-column:span 6"><header><h3>Gmail</h3><span class="st ok">Connected</span></header><dl><dt>Can do</dt><dd>Read messages and settings. Cannot send, delete or change email.</dd><dt>Looks at</dt><dd>Label “Applications”, last 30 days</dd><dt>Excludes</dt><dd>Promotions, 2 senders</dd><dt>Stored here</dt><dd>Sender, recipients, subject, date and labels. No message text.</dd><dt>Last sync</dt><dd>Today 09:40, 3 new messages</dd></dl><div class="chips"><span class="btn">Rules</span><span class="btn">Clear local email data</span><span class="btn d">Disconnect</span></div></section>
+<section class="card solid" style="grid-column:span 6"><header><h3>Google Calendar</h3><span class="st bad">Sign in again</span></header><div class="msg b">Google no longer accepts the saved sign-in. Your Everpane data is safe. 2 changes will be sent after you sign in.</div><dl style="margin-top:12px"><dt>Shows</dt><dd>“Personal” and “University”, read-only</dd><dt>Writes to</dt><dd>“Everpane” calendar only, items you choose</dd></dl><div class="chips"><span class="btn p">Sign in</span><span class="btn">Calendars</span></div></section>
+<section class="card solid" style="grid-column:span 6"><header><h3>Zotero</h3><span class="st hollow sec">Not connected</span></header><p class="m">Import paper details from your library. You can also import RIS or BibTeX files without an account.</p><div style="margin-top:12px"><span class="btn">Set up</span></div></section>
+<section class="card solid" style="grid-column:span 6"><header><h3>Conversion engines</h3><span class="src">On this PC</span></header>${row("Microsoft Word<div class='m'>Word documents to and from PDF</div>","<span class='st ok'>Found</span>")}${row("LibreOffice<div class='m'>Optional alternative</div>","<span class='st hollow sec'>Not installed</span>")}</section></div>`,
+notes:[["Permissions are in plain words,","including what Everpane cannot do."],["Problems say what happened","and what is safe."],["Settings uses the same card layout","with a section list on the left."]]},
+
+parts:{tab:"Components",group:"",title:"Components and states",html:()=>head("Components and states","Shared by every module")+
+`<div class="grid"><section class="card solid" style="grid-column:span 12"><header><h3>Color tokens</h3><span class="src">Switch theme above to compare</span></header><div class="sw">${[["Background","bg"],["Surface","surface"],["Elevated","elev"],["Text","text"],["Muted text","muted"],["Primary","pri"],["Secondary","sec"],["Success","ok"],["Warning","warn"],["Danger","bad"],["Information","info"]].map(([n,v])=>`<div><i style="background:var(--${v})"></i>${n}</div>`).join("")}</div></section>
+<section class="card solid" style="grid-column:span 4"><header><h3>Buttons</h3></header><div class="chips"><span class="btn p">Primary</span><span class="btn">Secondary</span><span class="btn d">Destructive</span><button class="btn" disabled>Unavailable</button><span class="btn" style="outline:2px solid var(--pri);outline-offset:2px">Focused</span></div><div class="lab">Status, never color alone</div><div class="chips"><span class="st ok">Completed</span><span class="st hollow sec">Not started</span><span class="st sq bad">Failed</span><span class="st warn">Needs revision</span></div></section>
+<section class="card solid" style="grid-column:span 4"><header><h3>Messages</h3></header><div class="stack"><div class="msg g">Backup verified. 42 MB, 1,204 records.</div><div class="msg w">10 of 12 files done. 2 failed. <u>Show</u></div><div class="msg b">The file is open in another program. Close it and try again.</div></div></section>
+<section class="card solid" style="grid-column:span 4"><header><h3>Empty state</h3></header><p>No applications yet.</p><p class="m">Track programs, deadlines and documents in one place.</p><div class="chips" style="margin-top:12px"><span class="btn p">New application</span><span class="btn">Import CSV</span></div></section>
+<section class="card solid" style="grid-column:span 6"><header><h3>Confirmation</h3></header><b>Delete 3 pages from thesis.pdf?</b><p style="margin:6px 0 12px">Everpane will save a new file without pages 4, 5 and 9. The original stays unchanged.</p><div class="chips"><span class="btn p">Save new file</span><span class="btn">Cancel</span></div></section>
+<section class="card solid" style="grid-column:span 6"><header><h3>Quick capture preview</h3></header><div class="field"><div class="in">Next Friday, follow up with Prof. Example about the proposal</div></div><dl><dt>Creates</dt><dd>Task: Follow up about the proposal</dd><dt>Date</dt><dd>Fri, 8 Jan <span class="m">not 1 Jan?</span></dd><dt>Contact</dt><dd>Prof. Example</dd></dl><div class="chips"><span class="btn p">Save task</span><span class="btn">Change</span></div></section></div>`,
+notes:[["Buttons say what will happen,","not “OK”."],["Unclear dates are pointed out","before saving."],["Icons","will come from one outline set (Lucide) in the real app."]]}
+};
+
+const $=i=>document.getElementById(i);
+function show(k){const s=S[k];
+ $("tabs").innerHTML=Object.entries(S).map(([i,v])=>`<button role="tab" data-go="${i}" aria-selected="${i===k}">${v.tab}</button>`).join("");
+ $("side").innerHTML=`<div class="brand">Everpane</div>`+NAV.map(([g,items,open])=>`<details ${open||g===s.group?"open":""}><summary>${g}</summary>${items.map(([n,go,c])=>`<button class="nav ${go===k&&g!=="Pinned"?"on":""}" ${go?`data-go="${go}"`:"disabled"}><span>${n}</span><span class="count">${c}</span></button>`).join("")}</details>`).join("");
+ $("crumb").innerHTML=s.group?`${s.group} / <b>${s.title.replace("&","&amp;")}</b>`:`<b>${s.title}</b>`;
+ $("body").innerHTML=s.html();$("body").scrollTop=0;
+ const on=$("side").querySelector(".nav.on"),sd=$("side");sd.scrollTop=on&&on.offsetTop>sd.clientHeight-60?on.offsetTop-sd.clientHeight/2:0;
+ $("notes").innerHTML=s.notes.map(([a,b])=>`<p><b>${a}</b> ${b}</p>`).join("");
+ history.replaceState(null,"","#"+k)}
+document.addEventListener("click",e=>{
+ const go=e.target.closest("[data-go]"),th=e.target.closest("[data-set]"),fx=e.target.closest("[data-fx-set]"),v=e.target.closest("#appview [data-v]");
+ const press=(b)=>b.parentNode.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+ if(go)show(go.dataset.go);
+ if(th){document.documentElement.dataset.theme=th.dataset.set;press(th)}
+ if(fx){document.documentElement.dataset.fx=fx.dataset.fxSet;press(fx)}
+ if(v){press(v);document.querySelectorAll("[data-view]").forEach(x=>x.hidden=x.dataset.view!==v.dataset.v)}
+});
+show(S[location.hash.slice(1)]?location.hash.slice(1):"overview");
+</script>
+</body>
+</html>

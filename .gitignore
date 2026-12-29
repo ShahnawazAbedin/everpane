@@ -1,0 +1,18 @@
+# Made by building
+node_modules/
+dist/
+target/
+src-tauri/gen/schemas/
+
+# Installers are offered as releases, not kept with the code
+release/
+
+# Personal or secret, never part of the code
+.env
+.env.*
+*.db
+*.db-shm
+*.db-wal
+*.everpanebackup
+*.lifeosbackup
+client_secret*.json

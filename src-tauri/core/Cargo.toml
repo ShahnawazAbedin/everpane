@@ -1,0 +1,47 @@
+[package]
+name = "everpane-core"
+version = "0.5.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[features]
+# A simulated Gmail for testing the interface. Never switched on for releases.
+simulator = []
+
+[dependencies]
+base64 = "0.22"
+blake3 = "1"
+fast_image_resize = { version = "6", features = ["image"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "bmp", "tiff"] }
+jiff = "1"
+jpeg-encoder = { version = "0.6", features = ["simd"] }
+kamadak-exif = "0.6"
+lopdf = { version = "0.48.0", default-features = false }
+oxipng = { version = "10", default-features = false, features = ["parallel"] }
+regex = "1"
+rusqlite = { version = "0.44", features = ["bundled", "backup"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+trash = { version = "5.4.2", default-features = false, features = ["coinit_apartmentthreaded"] }
+ureq = { version = "3", default-features = false, features = ["native-tls", "gzip", "json"] }
+uuid = { version = "1", features = ["v4", "v7"] }
+webp = { version = "0.3", default-features = false }
+zip = { version = "9", default-features = false, features = ["deflate"] }
+
+[target.'cfg(windows)'.dependencies]
+# The PDF renderer and the text recognition that are part of Windows.
+windows = { version = "0.62", features = ["Data_Pdf", "Foundation", "Foundation_Collections", "Globalization", "Graphics_Imaging", "Media_Ocr", "Storage_Streams", "UI", "Win32_System_Com", "Win32_System_Ole", "Win32_System_Variant"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Credentials", "Win32_Storage_FileSystem", "Win32_System_DataExchange", "Win32_System_Diagnostics_ToolHelp", "Win32_System_JobObjects", "Win32_System_Memory", "Win32_System_Threading", "Win32_System_ProcessStatus", "Win32_System_SystemInformation", "Win32_UI_WindowsAndMessaging"] }
+windows-link = "0.2"
+
+[dev-dependencies]
+tempfile = "3"
+
+[target.'cfg(windows)'.dev-dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_StationsAndDesktops"] }
+
+[[example]]
+name = "dev_server"
+required-features = ["simulator"]
