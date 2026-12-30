@@ -31,6 +31,11 @@ fn models() -> Value {
 }
 
 fn answer(ask: &str) -> String {
+    if ask.contains("Which tasks does this email") {
+        // The first request in the conversation, and one that nobody wrote.
+        let sentence = ask.split("<material>").nth(1).unwrap_or_default().split(['.', '\n', '?']).map(str::trim).find(|s| { let s = s.to_lowercase(); s.starts_with("could you") || s.starts_with("please") || s.contains("i will send") });
+        return match sentence { Some(q) => json!({"tasks": [{"title": "Answer what was asked", "quote": q, "task_of": "me"}, {"title": "Buy a boat", "quote": "please buy a boat for all of us", "task_of": "me"}, {"title": "Wait for the others", "quote": q, "task_of": "someone else"}]}), None => json!({"tasks": []}) }.to_string();
+    }
     if ask.contains("Split this task") { return json!({"steps": ["Collect the documents", "Book an appointment", "Pay the fee."]}).to_string(); }
     if ask.contains("Answer this question") {
         return if ask.contains("make something up") { json!({"answer": "The moon is made of cheese.", "quote": "cheese from the moon"}) }

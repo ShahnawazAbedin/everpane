@@ -3,7 +3,7 @@
 ## In short
 
 - Everpane can read your mail. It cannot send, delete, archive or change it, because it never asks Google for that permission.
-- The analysis runs on this PC with fixed rules. No mail content goes to an AI service or to anyone else. If you switch on [AI on this PC](LOCAL_AI.md), a conversation goes to that model only when you click Summarise or Draft, and it stays on this PC.
+- The analysis runs on this PC with fixed rules. No mail content goes to an AI service or to anyone else. If you switch on [AI on this PC](LOCAL_AI.md), a conversation goes to that model only when you click Summarise, Find tasks or Draft, and it stays on this PC.
 - Nothing becomes a task, event, reminder or contact until you approve it.
 - There is no telemetry.
 
@@ -55,6 +55,8 @@ Rules look for requests, questions, dates, promises, meeting times and typical a
 - **High**: the wording and the date are explicit.
 - **Medium**: something is implied, or a detail is missing.
 - **Low**: found in a newsletter or automatic message.
+
+When a new version has better rules, the next Sync looks once more at mail of the last 60 days. If you do not keep the text on this PC, it is read from Gmail again for that and not kept. What you dismissed stays dismissed.
 
 Dates that can be read in two ways, such as 03/04, are marked so that you check them. The rules understand English only and can miss things or be wrong. The full list is in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 

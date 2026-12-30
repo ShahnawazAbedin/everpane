@@ -56,7 +56,7 @@ fn check(p: &Path) -> Result<()> {
 }
 fn open_pdf(p: &Path) -> Result<lopdf::Document> {
     let d = lopdf::Document::load(p).map_err(|_| Error::new("damaged", "This PDF is damaged or uses something Everpane cannot read."))?;
-    if d.is_encrypted() { return Err(Error::new("password", "This PDF has a password. Everpane cannot open it.")); }
+    if d.is_encrypted() { return Err(Error::new("password", "This PDF has a password. Save a copy without it first, under PDF password.")); }
     Ok(d)
 }
 

@@ -19,6 +19,7 @@ mod pages;
 pub mod perf;
 pub mod secrets;
 pub mod services;
+mod shrink;
 
 use serde::Serialize;
 

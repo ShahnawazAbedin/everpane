@@ -212,7 +212,7 @@ fn load(path: &Path) -> Result<Source> {
     Ok(Source { img, icc, exif, format, size: std::fs::metadata(path)?.len() })
 }
 
-fn scaled(img: &DynamicImage, w: u32, h: u32) -> Result<DynamicImage> {
+pub(crate) fn scaled(img: &DynamicImage, w: u32, h: u32) -> Result<DynamicImage> {
     if (img.width(), img.height()) == (w, h) { return Ok(img.clone()); }
     let mut out = DynamicImage::new(w, h, img.color());
     fir::Resizer::new()

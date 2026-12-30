@@ -146,7 +146,7 @@ select option { background: var(--float-solid); color: var(--text); }
 .form { display: grid; gap: 10px; }
 .form .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .big-field { height: 36px; font-size: var(--t-14); }
-.lab { display: grid; gap: 4px; }
+.lab { display: grid; gap: 4px; align-content: start; }
 .lab > span { font-size: var(--t-12); color: var(--text-2); }
 .lab > .seg { justify-self: start; }
 .hint { font-size: var(--t-12); color: var(--text-3); }
@@ -287,6 +287,7 @@ dialog.palette { margin-top: 13vh; width: min(620px, 92vw); overflow: hidden; }
 /* ---------- board and calendar ---------- */
 .board { display: flex; gap: 10px; padding: 12px var(--s5) var(--s5); overflow: auto; height: 100%; align-items: flex-start; }
 .column { width: 232px; flex: none; border-radius: var(--r-l); background: var(--field); border: 1px solid var(--line); padding: 8px; max-height: 100%; overflow-y: auto; transition: background var(--fast), border-color var(--fast); }
+.stages .row { min-height: 42px; gap: 8px; } .stages .row input { flex: 1; min-width: 0; } .stages .row select { width: 132px; } .stages .row > .meta { width: 22px; text-align: right; }
 .column.over { background: var(--accent-soft); border-color: var(--accent); }
 .column > h2 { font-size: var(--t-12); font-weight: 600; padding: 0 2px 6px 8px; display: flex; align-items: center; gap: 7px; }
 .column > h2 small { color: var(--text-3); font-weight: 400; font-size: inherit; } .column > h2 .btn { margin-left: auto; }
@@ -369,6 +370,9 @@ dialog.palette { margin-top: 13vh; width: min(620px, 92vw); overflow: hidden; }
 .md h4 { font-weight: 600; } .md hr { border: 0; border-top: 1px solid var(--line-strong); }
 .tablebox { overflow-x: auto; } .md table { border-collapse: collapse; font-size: var(--t-13); } .md :is(th, td) { padding: 5px 10px; border: 1px solid var(--line-strong); text-align: left; vertical-align: top; } .md th { background: var(--hover); font-weight: 600; }
 .head .tabs { margin-left: 10px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+/* Seven tools need the room. The page above already carries the name, so it stays for screen readers only. */
+@media (max-width: 1100px) { .head:has(.tabs) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .head .tabs { margin-left: 0; } }
+@media (max-width: 900px) { .head .tabs .seg button { padding: 0 7px; } }
 .options { display: flex; flex-wrap: wrap; gap: 14px 40px; margin: 16px 2px 18px; }
 .mdmake { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .mdpair { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; padding: 0 20px; } .mdpair:not(.both) { grid-template-columns: minmax(0, 1fr); }
@@ -437,5 +441,6 @@ dialog.look { width: min(980px, 94vw); } .look img { width: 100%; max-height: 72
 .ai .now { display: flex; align-items: center; gap: 9px; color: var(--text-2); }
 .acts2 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .acts2 > :first-child { margin-right: auto; }
 .lines { display: grid; gap: 6px; line-height: 1.55; } .lines p { white-space: pre-wrap; } .lines ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+.aitasks { display: grid; gap: 10px; max-height: 40vh; overflow: auto; } .aitask { display: flex; gap: 10px; align-items: flex-start; } .aitask > .box { margin-top: 7px; } .aitask > div { flex: 1; min-width: 0; display: grid; gap: 3px; } .aitask .joined > :first-child { flex: 1; min-width: 0; } .aitask [type="date"] { width: 136px; }
 .thread > .brief { padding: 0 16px 10px; } .thread > .brief .lines { max-height: 34vh; overflow: auto; }
 @media (max-width: 1020px) { .store:has(.inspector) .shelves { display: none; } .head:has(.search) .sub { display: none; } .head .search .field { width: 150px; } }

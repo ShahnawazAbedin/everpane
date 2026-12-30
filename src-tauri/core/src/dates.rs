@@ -72,6 +72,11 @@ pub struct FoundDate {
     pub start: usize,
     #[serde(skip)]
     pub end: usize,
+    /// Where exactly the day and the time stand. Between them can be other words.
+    #[serde(skip)]
+    pub day_at: (usize, usize),
+    #[serde(skip)]
+    pub time_at: Option<(usize, usize)>,
 }
 
 const MONTHS: &str = "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?";
@@ -83,10 +88,12 @@ macro_rules! re {
     };
 }
 re!(ISO, r"\b(20\d\d)-(\d{{1,2}})-(\d{{1,2}})\b");
-re!(DMY, r"(?i)\b(\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?({MONTHS})\b\.?(?:,?\s+(20\d\d)\b)?");
+re!(DMY, r"(?i)\b(\d{{1,2}})(?:st|nd|rd|th)?(?:\s+(?:of\s+)?|-)({MONTHS})\b\.?(?:(?:,?\s+|-)(20\d\d)\b)?");
 re!(MDY, r"(?i)\b({MONTHS})\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?\b(?:,?\s+(20\d\d)\b)?");
-re!(NUM, r"\b(\d{{1,2}})[/.](\d{{1,2}})[/.](20\d\d)\b");
-re!(REL, r"(?i)\b(day after tomorrow|today|tonight|tomorrow|in\s+(?:a|\d{{1,3}})\s+(?:days?|weeks?|months?)|next week|end of (?:the|this) (?:week|month))\b");
+re!(NUM, r"\b(\d{{1,2}})(?:[/.-](\d{{1,2}})[/.-](20\d\d)|[/-](\d{{1,2}})[/-](\d\d))\b");
+re!(REL, r"(?i)\b(day after tomorrow|today|tonight|tomorrow|tmrw|(?:in|within)\s+(?:the\s+next\s+)?(?:an?|one|two|three|four|five|six|seven|ten|\d{{1,3}})\s+(?:working\s+|business\s+)?(?:hours?|days?|weeks?|months?)|next week|end of (?:the|this) (?:week|month))\b");
+re!(MONTH_DAY, r"(?i)\b(?:on|by|before|until|till|due)\s+(?:the\s+)?((\d{{1,2}})(?:st|nd|rd|th))\b(?:\s+(\w+))?");
+re!(DAY_END, r"(?i)\b(eod|cob|end of (?:the )?(?:business |working )?day|close of business)\b");
 re!(WDAY, r"(?i)\b(?:(this|next|coming)\s+)?({DAYS})\b");
 re!(TIME, r"(?i)\b(?:(\d{{1,2}})(?:[:.](\d\d))?\s*(a\.?m\b\.?|p\.?m\b\.?)|([01]?\d|2[0-3]):([0-5]\d)\b|(noon|midnight)\b)");
 
@@ -120,6 +127,27 @@ fn infer_year(base: Date, m: i8, d: i8, year: Option<i16>) -> Option<Date> {
     if this < add_days(base, -60) { Date::new(base.year() + 1, m, d).ok() } else { Some(this) }
 }
 
+/// Every time of day in `text`: where it stands, and the time as 17:00.
+pub fn find_times(text: &str) -> Vec<(usize, usize, String)> {
+    TIME.captures_iter(text).filter_map(|c| {
+        let m = c.get(0)?;
+        let (h, min) = if let Some(w) = c.get(6) {
+            if w.as_str().eq_ignore_ascii_case("noon") { (12, 0) } else { (23, 59) }
+        } else if let Some(h) = c.get(4) {
+            (h.as_str().parse().ok()?, c[5].parse().ok()?)
+        } else {
+            let h: u8 = c[1].parse().ok()?;
+            let min: u8 = c.get(2).map_or(Some(0), |x| x.as_str().parse().ok())?;
+            if !(1..=12).contains(&h) || min > 59 {
+                return None;
+            }
+            let pm = c[3].to_lowercase().starts_with('p');
+            (h % 12 + if pm { 12 } else { 0 }, min)
+        };
+        Some((m.start(), m.end(), format!("{h:02}:{min:02}")))
+    }).collect()
+}
+
 /// Finds every date in `text`. Relative words are resolved from `base`, which for
 /// an email is the day it was sent. Nothing is guessed when no date is written.
 pub fn find_dates(text: &str, base: Date) -> Vec<FoundDate> {
@@ -146,7 +174,9 @@ pub fn find_dates(text: &str, base: Date) -> Vec<FoundDate> {
     }
     for c in NUM.captures_iter(text) {
         let m = c.get(0).unwrap();
-        let (a, b, y) = (n(&c, 1).unwrap_or(0) as i8, n(&c, 2).unwrap_or(0) as i8, n(&c, 3).unwrap_or(0));
+        let (a, b) = (n(&c, 1).unwrap_or(0) as i8, n(&c, 2).or(n(&c, 4)).unwrap_or(0) as i8);
+        // Two digits are a year only close to today, so that other numbers stay numbers.
+        let Some(y) = n(&c, 3).or(n(&c, 5).map(|y| 2000 + y).filter(|y| (base.year() - 1..=base.year() + 3).contains(y))) else { continue };
         if a > 12 {
             push(m.start(), m.end(), Date::new(y, b, a).ok(), None);
         } else if b > 12 {
@@ -162,20 +192,32 @@ pub fn find_dates(text: &str, base: Date) -> Vec<FoundDate> {
         let to_friday = |d: Date| add_days(d, 4 - d.weekday().to_monday_zero_offset() as i64);
         let (d, note) = match w.as_str() {
             "today" | "tonight" => (Some(base), None),
-            "tomorrow" => (Some(add_days(base, 1)), None),
+            "tomorrow" | "tmrw" => (Some(add_days(base, 1)), None),
             "day after tomorrow" => (Some(add_days(base, 2)), None),
             "next week" => (Some(to_friday(add_days(base, 7))), Some("Only \"next week\" was written. The Friday is assumed.")),
             _ if w.starts_with("end of") && w.ends_with("month") => (Some(base.last_of_month()), Some("Only the end of the month was written.")),
             _ if w.starts_with("end of") => (Some(to_friday(base)), Some("Only the end of the week was written.")),
             _ => {
-                let mut p = w.split_whitespace().skip(1);
-                let q = p.next().and_then(|x| if x == "a" { Some(1) } else { x.parse::<i64>().ok() }).unwrap_or(1);
-                let unit = p.next().unwrap_or("days");
-                let d = if unit.starts_with("month") { base.checked_add(q.months()).ok() } else { Some(add_days(base, if unit.starts_with("week") { q * 7 } else { q })) };
-                (d, None)
+                const NUMBERS: [&str; 11] = ["", "one", "two", "three", "four", "five", "six", "seven", "", "", "ten"];
+                let p: Vec<&str> = w.split_whitespace().filter(|x| !matches!(*x, "the" | "next")).collect();
+                let q = p.get(1).and_then(|x| x.parse::<i64>().ok().or(NUMBERS.iter().position(|n| n == x).map(|i| i as i64))).unwrap_or(1);
+                let unit = p.last().copied().unwrap_or("days");
+                let d = if unit.starts_with("month") { base.checked_add(q.months()).ok() } else { Some(add_days(base, if unit.starts_with("week") { q * 7 } else if unit.starts_with("hour") { (q + 23) / 24 } else { q })) };
+                // "In 3 hours" is today, or not. That is no day to rely on.
+                if unit.starts_with("hour") && q < 24 { continue; }
+                (d, (p.len() > 3).then_some("Working days were written. Weekends and holidays are not counted here."))
             }
         };
         push(m.start(), m.end(), d, note);
+    }
+    for c in MONTH_DAY.captures_iter(text) {
+        // "On the 5th floor" and "by the 3rd semester" are no days.
+        const OTHER: &[&str] = &["floor", "grade", "edition", "semester", "sem", "year", "century", "class", "place", "time", "street", "avenue", "row", "chapter", "week", "month", "anniversary", "birthday", "round", "of", "standard", "attempt", "page", "paragraph", "day", "party"];
+        if c.get(3).is_some_and(|w| OTHER.contains(&w.as_str().to_lowercase().as_str())) { continue; }
+        let (m, day) = (c.get(1).unwrap(), n(&c, 2).unwrap_or(0) as i8);
+        let here = Date::new(base.year(), base.month(), day).ok().filter(|d| *d >= base);
+        let next = base.first_of_month().checked_add(1.month()).ok().and_then(|d| Date::new(d.year(), d.month(), day).ok());
+        push(m.start(), m.end(), here.or(next), Some("Only the day of the month was written. The next one is assumed."));
     }
     for c in WDAY.captures_iter(text) {
         let m = c.get(0).unwrap();
@@ -201,31 +243,14 @@ pub fn find_dates(text: &str, base: Date) -> Vec<FoundDate> {
         }
         hits.push((m.start(), m.end(), add_days(base, delta), note.map(String::from)));
     }
+    // "By EOD" alone means the day itself. "By EOD Friday" has its day already.
+    if hits.is_empty() { if let Some(m) = DAY_END.find(text) { hits.push((m.start(), m.end(), base, None)); } }
     hits.sort_by_key(|h| h.0);
-    let times: Vec<(usize, usize, String)> = TIME.captures_iter(text).filter_map(|c| {
-        let m = c.get(0).unwrap();
-        if hits.iter().any(|h| m.start() < h.1 && h.0 < m.end()) {
-            return None;
-        }
-        let (h, min) = if let Some(w) = c.get(6) {
-            if w.as_str().eq_ignore_ascii_case("noon") { (12, 0) } else { (23, 59) }
-        } else if let Some(h) = c.get(4) {
-            (h.as_str().parse().ok()?, c[5].parse().ok()?)
-        } else {
-            let h: u8 = c[1].parse().ok()?;
-            let min: u8 = c.get(2).map_or(Some(0), |x| x.as_str().parse().ok())?;
-            if !(1..=12).contains(&h) || min > 59 {
-                return None;
-            }
-            let pm = c[3].to_lowercase().starts_with('p');
-            (h % 12 + if pm { 12 } else { 0 }, min)
-        };
-        Some((m.start(), m.end(), format!("{h:02}:{min:02}")))
-    }).collect();
+    let times: Vec<(usize, usize, String)> = find_times(text).into_iter().filter(|t| !hits.iter().any(|h| t.0 < h.1 && h.0 < t.1)).collect();
     let mut out: Vec<FoundDate> = hits.iter().map(|(s, e, d, note)| {
         let t = times.iter().filter(|t| (t.0 >= *e && t.0 - *e <= 14) || (t.1 <= *s && *s - t.1 <= 14)).min_by_key(|t| if t.0 >= *e { t.0 - *e } else { *s - t.1 });
         let (a, b) = t.map_or((*s, *e), |t| (t.0.min(*s), t.1.max(*e)));
-        FoundDate { date: d.to_string(), time: t.map(|t| t.2.clone()), note: note.clone(), quote: text[a..b].to_string(), start: a, end: b }
+        FoundDate { date: d.to_string(), time: t.map(|t| t.2.clone()), note: note.clone(), quote: text[a..b].to_string(), start: a, end: b, day_at: (*s, *e), time_at: t.map(|t| (t.0, t.1)) }
     }).collect();
     out.dedup_by(|a, b| a.date == b.date && a.time == b.time);
     out
@@ -339,7 +364,9 @@ mod tests {
             ("due 2027-02-03", "2027-02-03"), ("by the 3rd of March", "2027-03-03"), ("until 25/12/2026", "2026-12-25"),
             ("see you tomorrow", "2026-12-30"), ("in 2 weeks", "2027-01-12"), ("by Friday", "2027-01-01"),
             ("next Friday", "2027-01-08"), ("Friday 8 January", "2027-01-08"), ("on Tuesday", "2027-01-05"),
-            ("Submitted on 1 December", "2026-12-01"),
+            ("Submitted on 1 December", "2026-12-01"), ("on or before 05-01-2027", "2027-01-05"), ("valid till 31-Jan-2027", "2027-01-31"), ("due 14/01/27", "2027-01-14"),
+            ("within two weeks", "2027-01-12"), ("within the next 3 days", "2027-01-01"), ("within 48 hours", "2026-12-31"), ("within 5 working days", "2027-01-03"),
+            ("rent is due on the 5th", "2027-01-05"), ("by the 30th at 9:00", "2026-12-30"), ("call me tmrw", "2026-12-30"), ("Please send it by EOD.", "2026-12-29"), ("by EOD Friday", "2027-01-01"),
         ] {
             assert_eq!(one(t).0, want, "{t}");
         }

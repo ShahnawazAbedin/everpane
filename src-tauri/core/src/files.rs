@@ -99,7 +99,7 @@ pub fn rename_apply(pairs: &[(String, String)]) -> Result<()> {
 }
 
 /// Writes to a temporary name first; an unfinished result never looks finished.
-fn finish(dest: &Path, make: impl FnOnce(&Path) -> Result<()>) -> Result<PathBuf> {
+pub(crate) fn finish(dest: &Path, make: impl FnOnce(&Path) -> Result<()>) -> Result<PathBuf> {
     let dest = unique_path(dest);
     let part = dest.with_extension("everpane-part");
     if let Err(e) = make(&part).and_then(|_| Ok(std::fs::rename(&part, &dest)?)) { let _ = std::fs::remove_file(&part); return Err(e); }
@@ -164,10 +164,10 @@ pub fn zip_extract(file: &Path, parent: &Path, cancel: &AtomicBool) -> Result<Va
 
 // ---- PDF ------------------------------------------------------------------
 
-fn pdf_error(e: lopdf::Error) -> Error { match e { lopdf::Error::IO(e) => e.into(), _ => Error::new("damaged", "This PDF is damaged or uses something Everpane cannot read.") } }
-fn open_pdf(path: &Path) -> Result<Document> {
+pub(crate) fn pdf_error(e: lopdf::Error) -> Error { match e { lopdf::Error::IO(e) => e.into(), _ => Error::new("damaged", "This PDF is damaged or uses something Everpane cannot read.") } }
+pub(crate) fn open_pdf(path: &Path) -> Result<Document> {
     let d = Document::load(path).map_err(pdf_error)?;
-    if d.is_encrypted() { return Err(Error::new("password", "This PDF is protected. Remove the password in your PDF reader first.")); }
+    if d.is_encrypted() { return Err(Error::new("password", "This PDF has a password. Save a copy without it first, under PDF password.")); }
     Ok(d)
 }
 pub fn pdf_info(path: &Path) -> Result<Value> {
@@ -192,7 +192,7 @@ pub fn parse_pages(s: &str, count: u32) -> Result<Vec<u32>> {
 }
 
 /// Settings a page may inherit must be written on the page before it moves.
-fn page_with_inherited(d: &Document, id: ObjectId) -> Result<lopdf::Dictionary> {
+pub(crate) fn page_with_inherited(d: &Document, id: ObjectId) -> Result<lopdf::Dictionary> {
     let mut page = d.get_dictionary(id).map_err(pdf_error)?.clone();
     for key in [&b"Resources"[..], b"MediaBox", b"CropBox", b"Rotate"] {
         let (mut at, mut depth) = (page.get(b"Parent").ok().and_then(|p| p.as_reference().ok()), 0);

@@ -26,6 +26,10 @@ fn main() {
     let (dist, dir, port) = (PathBuf::from(&a[1]), PathBuf::from(&a[2]), a[3].clone());
     let fake = Fake::start();
     fake.sample_mailbox();
+    // More invented mail for a trial: a JSON list of {from, subject, text}.
+    if let Some(list) = std::env::var_os("EVERPANE_TEST_MAIL").and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice::<Vec<serde_json::Value>>(&b).ok()) {
+        for m in &list { let s = |k: &str| m[k].as_str().unwrap_or_default(); fake.receive(s("from"), s("subject"), s("text"), 0, &[]); }
+    }
     let events: Arc<Mutex<Vec<(String, Value)>>> = Default::default();
     let e = events.clone();
     let open = Box::new(|u: &str, how: OpenAs| { println!("open {how:?} {u}"); if u.contains("/auth?") { let u = u.to_string(); std::thread::spawn(move || { let _ = ureq::get(&u).call(); }); } Ok(()) });

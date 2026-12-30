@@ -13,6 +13,7 @@ Everpane can use a small language model that runs on your own computer, such as 
 | Where | Button | Result |
 |---|---|---|
 | Email Intelligence, an open conversation | Summarise | What it is about, what is expected from you, dates |
+| Email Intelligence, an open conversation | Find tasks | What you have to do, each with its sentence and day. Only the ticked ones become tasks |
 | Email Intelligence, below a conversation | Draft | A proposal for your reply. You can say in a few words what it should contain |
 | A task | Suggest steps | Steps to tick. Only the ticked ones become subtasks |
 | A longer note | Summarise | A summary you can add to the note |
@@ -26,6 +27,14 @@ Qwen 3.5 4B and Gemma 3 4B were tried with a few short English texts: a lecture 
 
 - Gemma listed "send CV and transcript" and "no further action is required" in the same summary.
 - A draft can contain sentences you did not ask for. Read it before you use it.
+
+**Find tasks** was tried with invented mails. The question to the model was improved with the first six, so the four that came after it say more:
+
+- Gemma 3 4B found every task in all ten. In one mail it took advertising ("Order now and save 50 percent") for tasks, once it put two tasks into one, and once it listed one twice.
+- Qwen 3.5 4B got only the last four. It missed one task, an exam registration.
+- Work for somebody else ("Ana collects the data") was left out each time.
+
+Everpane drops every task whose sentence does not stand in the mail, and takes the day from the sentence, not from the model.
 
 This is a small trial, not a proof. Languages other than English and long documents were not tried.
 
@@ -52,7 +61,7 @@ ollama pull qwen3.5:2b-q4_K_M
 - While it writes, it uses the processor heavily, but at low priority, so other programs come first.
 - Two minutes after the last answer, the model leaves the memory.
 
-Measured on a laptop with an Intel Core Ultra 5 125H, with short texts: the first answer took about 25 seconds, because the model has to be loaded. The next ones took 6 to 14 seconds, a photo 35 to 39 seconds. More in the [performance report](PERFORMANCE_REPORT.md#ai-on-this-pc).
+Measured on a laptop with an Intel Core Ultra 5 125H, with short texts: the first answer took about 25 seconds, because the model has to be loaded. The next ones took 6 to 14 seconds, a photo 35 to 39 seconds. Finding tasks in a mail took 7 to 21 seconds. More in the [performance report](PERFORMANCE_REPORT.md#ai-on-this-pc).
 
 ## Privacy
 

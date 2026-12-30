@@ -1,6 +1,6 @@
 # Performance report
 
-Measured on 29 December 2026 with version 0.4.0, on a laptop with an Intel Core Ultra 5 125H and 16 GB of memory. Version 0.5.0 was compared with it on 30 December 2026, both without records. 0.5.0 started in 0.48 to 0.65 s, the first time in 1.0 s, and used 177 to 187 MB at rest with 0.2 % of one processor core. 0.4.0 started in 0.47 to 0.52 s, the first time in 1.0 s, and used 182 MB. So the new name made no real difference. Every number comes from the real Windows program (release build). Nothing is estimated. Numbers marked with an older version were not measured again.
+Measured on 29 December 2026 with version 0.4.0, on a laptop with an Intel Core Ultra 5 125H and 16 GB of memory. Version 0.5.0 was compared with it on 30 December 2026, both without records. 0.5.0 started in 0.48 to 0.65 s, the first time in 1.0 s, and used 177 to 187 MB at rest with 0.2 % of one processor core. 0.4.0 started in 0.47 to 0.52 s, the first time in 1.0 s, and used 182 MB. So the new name made no real difference. Version 0.6.0 started in 0.46 to 0.51 s in six starts and used 173 MB at rest with 0.5 % of one processor core, with a few records, so the new functions did not make it slower. Every number comes from the real Windows program (release build). Nothing is estimated. Numbers marked with an older version were not measured again.
 
 ## Result
 
@@ -13,7 +13,7 @@ Measured on 29 December 2026 with version 0.4.0, on a laptop with an Intel Core 
 | Memory in the notification area | 40 MB | 7 MB | Yes |
 | Opening a module | 200 ms | 1 to 24 ms, up to 92 ms with 12,000 tasks and 5,000 subtasks | Yes |
 | Search with 25,000 records | 100 ms | 4 ms, slowest 75 ms | Yes |
-| Size of the installer | 60 MB | 6.7 MB | Yes |
+| Size of the installer | 60 MB | 6.8 MB | Yes |
 
 **Most of the memory belongs to WebView2**, the part of Windows that draws the interface. Everpane itself uses 5 to 8 MB of it. Task Manager lists both under Everpane.
 

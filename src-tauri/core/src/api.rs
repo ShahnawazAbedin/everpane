@@ -1,7 +1,7 @@
 //! The one entry point the interface uses. The desktop window and the test
 //! server both call `App::call`, so tests exercise the real application.
 
-use crate::{ai, backup, dates, db, docs, email, entity, files, gmail::{self, sync, Client, Endpoints, Gmail, SignIn, Tokens}, image, secrets, services, Error, Result};
+use crate::{ai, backup, dates, db, docs, email, entity, files, shrink, gmail::{self, sync, Client, Endpoints, Gmail, SignIn, Tokens}, image, secrets, services, Error, Result};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::de::DeserializeOwned;
 use serde_json::{json, Map, Value};
@@ -335,6 +335,8 @@ impl App {
             "repeat" => self.tx(|c| { services::set_repeat(c, &s("id")?, opt("rule")?.as_deref())?; Ok(no.clone()) })?,
             "progress" => services::progress(&self.conn(), &s("id")?)?,
             "requirements" => json!(services::requirements(&self.conn(), &s("id")?)?),
+            "stages" => json!(services::stages(&self.conn(), &s("applies_to")?)?),
+            "stages.save" => { self.tx(|c| services::save_stages(c, &s("applies_to")?, &arg::<Vec<services::Stage>>(a, "stages")?, &arg::<Option<HashMap<String, usize>>>(a, "moves")?.unwrap_or_default()))?; no }
             "requirement.set" => { services::set_requirement(&self.conn(), &s("id")?, &s("name")?, opt("status")?.as_deref())?; no }
 
             "reminders" => json!(services::reminders(&self.conn(), &opt("scope")?.unwrap_or_default())?),
@@ -346,7 +348,7 @@ impl App {
             "reminder.action" => { self.tx(|c| services::reminder_action(c, &s("id")?, &s("action")?, a["minutes"].as_i64().unwrap_or(10)))?; self.reschedule(); no }
             "notifications" => json!(services::notifications(&self.conn())?),
             "notification.action" => { services::notification_action(&self.conn(), opt("id")?.as_deref(), &s("action")?)?; no }
-            "capture.parse" => services::parse_capture(&s("text")?, dates::today()),
+            "capture.parse" => services::parse_capture(&s("text")?, jiff::ZonedDateTime::now().datetime()),
             "capture.save" => { let r = self.tx(|c| services::save_capture(c, a))?; self.reschedule(); r }
 
             "study" => services::study_stats(&self.conn())?,
@@ -386,6 +388,7 @@ impl App {
             "mail.threads" => json!(email::threads(&self.conn(), &s("text")?, opt("category")?.as_deref(), a["offset"].as_i64().unwrap_or(0))?),
             "mail.thread" => self.mail_thread(&s("id")?)?,
             "mail.act" => { let r = email::act(&mut self.conn(), &s("id")?, &s("action")?, &a["edit"])?; self.reschedule(); r }
+            "mail.tasks" => { let list: Vec<Value> = arg(a, "tasks")?; let id = s("id")?; json!(self.tx(|c| email::add_tasks(c, &id, &list))?) }
             "mail.draft" => { email::save_draft(&self.conn(), &s("id")?, &s("body")?)?; no }
             "mail.starter" => json!(email::starter_reply(&self.conn(), &s("id")?)?),
             "mail.open" => {
@@ -430,6 +433,10 @@ impl App {
             "pdf.info" => files::pdf_info(&path("path")?)?,
             "pdf.build" => { let (c, _g) = self.start_job("files")?; json!(files::pdf_build(&arg::<Vec<(PathBuf, Option<String>, i64)>>(a, "parts")?, &path("dest")?, &c)?.to_string_lossy()) }
             "pdf.images" => { let (c, _g) = self.start_job("files")?; json!(files::images_to_pdf(&arg::<Vec<String>>(a, "paths")?, arg(a, "a4")?, &path("dest")?, &c)?.to_string_lossy()) }
+            "pdf.look" => shrink::look(&path("path")?)?,
+            "pdf.shrink" => { let (c, _g) = self.start_job("files")?; shrink::shrink(&path("path")?, arg::<Option<usize>>(a, "level")?.unwrap_or(1), arg::<Option<u64>>(a, "target")?, arg::<Option<PathBuf>>(a, "dir")?.as_deref(), &c, &|done, of| self.tell("pdf", json!({"done": done, "of": of})))? }
+            "pdf.lock" => shrink::lock(&path("path")?, &s("password")?, arg::<Option<PathBuf>>(a, "dir")?.as_deref())?,
+            "pdf.unlock" => shrink::unlock(&path("path")?, &s("password")?, arg::<Option<PathBuf>>(a, "dir")?.as_deref())?,
             "convert.tools" => self.convert_tools(),
             "convert.run" => json!(self.convert(&arg::<Vec<PathBuf>>(a, "paths")?, &s("to")?, arg::<Option<bool>>(a, "words_only")?.unwrap_or(false), arg::<Option<PathBuf>>(a, "dir")?.as_deref())?),
             "convert.document" => self.convert_document(&s("id")?, &s("to")?, arg::<Option<bool>>(a, "words_only")?.unwrap_or(false))?,
@@ -495,7 +502,10 @@ mod tests {
         let (tx, rx) = std::sync::mpsc::channel();
         // The "browser" here simply follows the redirect back to Everpane.
         let browser: Open = Box::new(|url, _| { let u = url.to_string(); std::thread::spawn(move || { let _ = ureq::get(&u).call(); }); Ok(()) });
-        let app = Arc::new(App::open(d.path().into(), &vault, fake.endpoints(), Box::new(move |n, v| { let _ = tx.send((n.to_string(), v)); }), browser).unwrap());
+        let model = ai::fake::Fake::start();
+        let mut app = App::open(d.path().into(), &vault, fake.endpoints(), Box::new(move |n, v| { let _ = tx.send((n.to_string(), v)); }), browser).unwrap();
+        app.ai = Arc::new(ai::Engine::at(model.port));
+        let app = Arc::new(app);
         let call = |n: &str, a: Value| app.call(n, &a);
         assert_eq!(call("mail.connect", json!({})).unwrap_err().code, "client");
         call("mail.client", json!({"id": "abc.apps.googleusercontent.com", "secret": "shh-secret"})).unwrap();
@@ -510,6 +520,27 @@ mod tests {
         assert!(!titles.iter().any(|t| t.contains("slides")), "answered requests are closed");
         let t = call("mail.thread", json!({"id": "phd"})).unwrap();
         assert!(t["messages"][1]["body_text"].as_str().unwrap().contains("still open"), "text is read on demand");
+
+        // A model finds a task. One that nobody wrote is left out, and nothing is created alone.
+        call("ai.choose", json!({"model": "qwen3.5:4b"})).unwrap();
+        let find = || call("ai.run", json!({"action": "mail.tasks", "id": "phd"})).unwrap();
+        let r = find();
+        assert_eq!((r["left_out"].as_i64(), r["tasks"].as_array().unwrap().len()), (Some(1), 1), "{r}");
+        let mut one = r["tasks"][0].clone();
+        assert_eq!((one["from"].as_str(), one["quote"].as_str(), one["known"].is_null()), (Some("Prof. Mina Kim"), Some("Could you please send me your CV and transcript"), true), "{one}");
+        let count = || call("list", json!({"kind": "task"})).unwrap()["rows"].as_array().map_or(0, Vec::len);
+        let before = count();
+        one["title"] = json!("Send CV and transcript"); one["date"] = json!("2027-01-20");
+        let mut bad = one.clone(); bad["title"] = json!(" "); bad["quote"] = json!("another sentence here");
+        assert!(call("mail.tasks", json!({"id": "phd", "tasks": [one, bad]})).is_err());
+        assert_eq!(count(), before, "all or none");
+        assert_eq!(call("mail.tasks", json!({"id": "phd", "tasks": [one]})).unwrap(), 1);
+        assert_eq!((count(), find()["tasks"][0]["known"].as_str()), (before + 1, Some("task")));
+        assert_eq!(call("mail.tasks", json!({"id": "phd", "tasks": [one]})).unwrap_err().code, "duplicate");
+        // One sentence can ask for two things, and each becomes a task of its own.
+        let mut two = one.clone(); two["part"] = json!(1); two["title"] = json!("Send the transcript");
+        assert_eq!(call("mail.tasks", json!({"id": "phd", "tasks": [two]})).unwrap(), 1);
+        assert!(call("mail.thread", json!({"id": "phd"})).unwrap()["links"].as_array().unwrap().iter().any(|l| l["title"] == "Send CV and transcript"));
 
         // No secret may be found in any file Everpane writes.
         assert!(call("setting.set", json!({"key": "x", "value": 1})).is_ok());

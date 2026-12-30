@@ -1,8 +1,9 @@
 // One list, board and inspector for every kind of record.
-import { Archive, ArchiveRestore, Bell, CalendarClock, ChevronLeft, ChevronRight, Columns3, EllipsisVertical, Flag, Palette, Pause, Play, ExternalLink, Eye, GripVertical, Link2, List, ListChecks, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Archive, ArchiveRestore, Bell, CalendarClock, ChevronLeft, ChevronRight, Columns3, EllipsisVertical, Flag, Palette, Pause, Play, ExternalLink, Eye, GripVertical, Link2, List, ListChecks, ListOrdered, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AskAbout, StepIdeas } from "../components/ai";
 import { Due, Hold, level, useRed } from "../components/due";
+import Stages from "../components/stages";
 import { Btn, Dialog, Empty, Label, Markdown, Menu, Meter, QuietNote, SearchBox, Seg, Tag, type Item } from "../components/ui";
 import { KINDS, kindIcon, MODULES, SCREENS, type FieldDef, type Tab } from "../config";
 import { addDays, call, change, doneText, fmtDate, fmtTime, go, setState, startNew, toast, today, useData, useStore, words, type Row } from "../lib/core";
@@ -68,7 +69,7 @@ function groupDue(rows: Row[]): [string, Row[]][] {
   return Object.entries(g).filter(([, v]) => v.length);
 }
 
-function Board({ rows, tab, open }: { rows: Row[]; tab: Tab; open: (id: string) => void }) {
+function Board({ rows, tab, open, onStages }: { rows: Row[]; tab: Tab; open: (id: string) => void; onStages?: () => void }) {
   const stages = useStages(tab.board!), k = KINDS[tab.kind], red = useRed();
   const field = tab.board === "research" ? "research_stage_id" : "stage_id";
   const [drag, setDrag] = useState<{ row: Row; x: number; y: number; over: string | null } | null>(null);
@@ -114,6 +115,7 @@ function Board({ rows, tab, open }: { rows: Row[]; tab: Tab; open: (id: string) 
           </section>
         );
       })}
+      {onStages && <Btn icon={ListOrdered} kind="plain" style={{ flex: "none" }} onClick={onStages}>Change the stages</Btn>}
       {drag && <div className="tile drag" style={{ left: drag.x - 40, top: drag.y - 14 }}>{drag.row.title}</div>}
     </div>
   );
@@ -130,6 +132,8 @@ export function QuickAdd({ tab, linkTo }: { tab: Tab; linkTo?: string }) {
     let r;
     if (tab.kind === "task") {
       const c = await call("capture.parse", { text: t });
+      // This line has no preview, so a guessed day is said aloud.
+      if (c.note) toast(c.note);
       r = await change("create", { kind: "task", title: c.title, link_to: linkTo, fields: { ...tab.create, ...(c.date && { due_date: c.date, due_time: c.time }), ...(c.priority != null && { priority: c.priority }) } });
       if (r && c.tags.length) await change("tags", { id: r.id, names: c.tags });
     } else r = await change("create", { kind: tab.kind, title: t, link_to: linkTo, fields: { ...tab.create, ...extra } });
@@ -148,7 +152,8 @@ export function QuickAdd({ tab, linkTo }: { tab: Tab; linkTo?: string }) {
 export function Records({ module }: { module: string }) {
   const route = useStore((s) => s.route), settings = useStore((s) => s.settings);
   const tabs = SCREENS[module], tab = tabs.find((t) => t.key === route.tab) ?? tabs[0];
-  const [text, setText] = useState(""), [scope, setScope] = useState("active"), [limit, setLimit] = useState(200);
+  const [text, setText] = useState(""), [scope, setScope] = useState("active"), [limit, setLimit] = useState(200), [stages, setStages] = useState(false);
+  const own = tab.board?.startsWith("application_");
   const viewKey = `view.${module}.${tab.key}`, board = tab.board && settings[viewKey] === "board";
   const { data, error } = useData("list", { kind: tab.kind, filters: tab.filters ?? [], main_only: !!tab.main_only && !text, sort: tab.sort ?? null, desc: !!tab.desc, text: text || null, scope, limit });
   const def = MODULES.find((m) => m.key === module)!;
@@ -164,7 +169,7 @@ export function Records({ module }: { module: string }) {
         <div className="right">
           {tab.board && <Seg label="Layout" value={board ? "board" : "list"} options={[{ value: "list", label: "List", icon: List }, { value: "board", label: "Board", icon: Columns3 }]} onChange={(v) => setState({ settings: { ...settings, [viewKey]: v } }) ?? call("setting.set", { key: viewKey, value: v })} />}
           <SearchBox key={tab.key} value={text} onChange={setText} placeholder={`Search ${KINDS[tab.kind].plural}`} />
-          <Menu icon={EllipsisVertical} tip="More" items={[{ label: scope === "archived" ? "Show current items" : "Show archived items", icon: Archive, run: () => setScope(scope === "archived" ? "active" : "archived") }, { label: "What the colours mean", icon: Palette, run: () => setState({ overlay: "colours" }) }]} />
+          <Menu icon={EllipsisVertical} tip="More" items={[{ label: scope === "archived" ? "Show current items" : "Show archived items", icon: Archive, run: () => setScope(scope === "archived" ? "active" : "archived") }, ...(own ? [{ label: "Change the stages", icon: ListOrdered, run: () => setStages(true) }] : []), { label: "What the colours mean", icon: Palette, run: () => setState({ overlay: "colours" }) }]} />
           <Btn icon={Plus} kind="primary" tip="Ctrl+N" onClick={add}>{fresh}</Btn>
         </div>
       </div>
@@ -173,11 +178,12 @@ export function Records({ module }: { module: string }) {
         <div className="list" role={board ? undefined : "listbox"} aria-label={tab.label}>
           {error && <Empty title="This list could not be read">{error.message}</Empty>}
           {rows?.length === 0 && <Empty icon={kindIcon(tab.kind)} title={text ? "Nothing matches" : scope === "archived" ? "Nothing is archived" : `No ${KINDS[tab.kind].plural} yet`} action={!text && scope === "active" && tab.key !== "done" ? <Btn icon={Plus} kind="primary" onClick={add}>{fresh}</Btn> : undefined}>{text ? "Try fewer words." : scope === "archived" ? "" : tab.empty}</Empty>}
-          {rows && rows.length > 0 && (board ? <Board rows={rows} tab={tab} open={open} /> : tab.group === "due" ? groupDue(rows).map(([g, v], i, all) => <section key={g}><div className={`grouphead ${({ Overdue: "late", Today: "now", "Next 7 days": "soon", "On hold": "hold" } as Row)[g] ?? ""}`}>{g}<small>{v.length}{data.total > rows.length && i === all.length - 1 ? "+" : ""}</small></div>{v.map(row)}</section>) : rows.map(row))}
+          {rows && rows.length > 0 && (board ? <Board rows={rows} tab={tab} open={open} onStages={own ? () => setStages(true) : undefined} /> : tab.group === "due" ? groupDue(rows).map(([g, v], i, all) => <section key={g}><div className={`grouphead ${({ Overdue: "late", Today: "now", "Next 7 days": "soon", "On hold": "hold" } as Row)[g] ?? ""}`}>{g}<small>{v.length}{data.total > rows.length && i === all.length - 1 ? "+" : ""}</small></div>{v.map(row)}</section>) : rows.map(row))}
           {rows && data.total > rows.length && <div className="empty"><Btn onClick={() => setLimit(limit + 400)} disabled={limit >= 1000}>{limit >= 1000 ? `Showing ${rows.length} of ${data.total}. Search to find more.` : `Show more (${data.total - rows.length} left)`}</Btn></div>}
         </div>
         {route.id && <Inspector key={route.id} id={route.id} onClose={() => go(module, tab.key)} />}
       </div>
+      {stages && <Stages applies={tab.board!} onClose={() => setStages(false)} />}
     </>
   );
 }

@@ -1,6 +1,6 @@
 # Architecture
 
-Everpane is one desktop program with one local database. There is no server and no background service. This document describes version 0.5.0 **as it is built**. Up to 0.4.0 the app was called LifeOS. Where it differs from the first plan, the last section says why.
+Everpane is one desktop program with one local database. There is no server and no background service. This document describes version 0.6.0 **as it is built**. Up to 0.4.0 the app was called LifeOS. Where it differs from the first plan, the last section says why.
 
 ## 1. Audit: where this started
 
@@ -60,7 +60,8 @@ The interface has one way in: `App::call(name, arguments)` in `core/src/api.rs`.
 | `gmail/` | Sign-in, reading and synchronising, and a simulated Gmail for tests |
 | `email/` | The rules that turn conversations into suggestions |
 | `image/` | Reading, changing, target size, saving |
-| `files.rs` | PDF, ZIP, renaming, duplicates |
+| `files.rs` | Combining and splitting PDF, ZIP, renaming, duplicates |
+| `shrink.rs` | Smaller PDF files, setting and taking off a PDF password |
 | `docs.rs`, `pages.rs`, `clip.rs` | My Documents: folders and stored copies; previews and text; copying files to the clipboard |
 | `convert/` | Word to PDF, PDF to Word, and reading any document as Markdown |
 | `backup.rs` | One backup file with the database and all documents, and exchanging all data in one step |
@@ -94,7 +95,7 @@ A subtask is an ordinary task that knows its main task, so search, reminders, ta
 Only one permission is requested: `gmail.readonly`. Everpane contains no code that can send, change or delete mail.
 
 ### Email Intelligence
-Conversation → remove quoted text and signatures → rules → suggestion with the original sentence, a reason and a confidence → **you decide**. Nothing is created before that. Each suggestion has a key made from the conversation and the action, so reading the same mail again cannot create it twice. When you reply, "needs reply" closes by itself at the next synchronisation.
+Conversation → remove quoted text and signatures → rules → suggestion with the original sentence, a reason and a confidence → **you decide**. Nothing is created before that. Each suggestion has a key made from the conversation and the action, so reading the same mail again cannot create it twice. What was found is stored with the number of the rules. When the rules get better, the next synchronisation reads mail of the last 60 days once more. When you reply, "needs reply" closes by itself at the next synchronisation.
 
 ### My Documents
 1. A file is copied into the data folder, one folder per document, and compared with what is stored already. The original is not touched.
@@ -186,7 +187,7 @@ If the project is in a folder with a very long path, set `CARGO_TARGET_DIR` to a
 | oauth2 and reqwest | ureq with the TLS of Windows | Far fewer libraries for four kinds of request |
 | keyring | Direct calls to Credential Manager | Only three small functions are needed |
 | LibreOffice for documents | Your installed Microsoft Word | Nothing to install or ship, and Word files look exactly as in Word |
-| qpdf and PDFium | lopdf | No extra 20 MB. Previews come from Windows. The price: no compression or passwords yet. |
+| qpdf and PDFium | lopdf | No extra 20 MB. Previews come from Windows. Smaller files and passwords use lopdf as well, with the picture code of Image Studio. |
 | mozjpeg | jpeg-encoder | Written in Rust, no C compiler step |
 | rrule | Own rules for daily, weekly, monthly, yearly | Covers what the task screen offers |
 | chrono-node | Own reader in the core | Quick capture and email use the same date rules |

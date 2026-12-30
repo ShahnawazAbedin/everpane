@@ -2,7 +2,7 @@
 
 A light Windows workspace for tasks, applications, study, research, email, documents, images and files. Everything stays on your PC: no account, no cloud copy, no tracking.
 
-**Version 0.5.0** · [Download](https://github.com/ShahnawazAbedin/everpane/releases) · [How to use it](#how-to-use-it) · [How it is made](#how-it-is-made) · [What comes next](#what-comes-next)
+**Version 0.6.0** · [Download](https://github.com/ShahnawazAbedin/everpane/releases) · [How to use it](#how-to-use-it) · [How it is made](#how-it-is-made) · [What comes next](#what-comes-next)
 
 ![Home in the dark theme: what is late, due today and coming in the next 7 days](docs/images/home.webp)
 
@@ -27,12 +27,12 @@ All names, documents and emails in the pictures are invented. The email picture 
 |---|---|
 | Plan | Tasks with subtasks, calendar, reminders with quiet hours, projects |
 | Email | Reads Gmail without changing it, and suggests replies, deadlines and follow-ups, each with the sentence it comes from |
-| Applications | PhD and job applications with deadlines, documents and contacts |
+| Applications | PhD and job applications with deadlines, documents, contacts and your own stages |
 | Study | Subjects, topics, study time, papers and experiments |
 | Library | Your documents in folders, searchable by the text inside, and notes |
-| Tools | Word to PDF, PDF to Word, Markdown, combining PDF files, pictures, renaming, duplicates, ZIP |
+| Tools | Word to PDF, PDF to Word, Markdown, combining PDF files, smaller PDF files, PDF passwords, pictures, renaming, duplicates, ZIP |
 | Expenses | Spending and monthly budgets |
-| AI on this PC | Optional: Qwen, Gemma or another model in Ollama summarises and drafts, only when you ask |
+| AI on this PC | Optional: Qwen, Gemma or another model in Ollama summarises, drafts and finds tasks in emails, only when you ask |
 
 What is late or urgent is red, what comes soon is amber. The window uses the glass of Windows 11.
 
@@ -40,7 +40,7 @@ What is late or urgent is red, what comes soon is amber. The window uses the gla
 
 Needed: Windows 11, 64 bit. Windows 10 was not tested. Microsoft Word is needed only for Word to PDF and for PDF to Word with the same layout.
 
-1. Download `Everpane_0.5.0_x64-setup.exe` from the [releases page](https://github.com/ShahnawazAbedin/everpane/releases) and run it. It installs for your Windows account only and needs no administrator rights. Windows may warn about an unknown publisher, because the installer is not signed.
+1. Download `Everpane_0.6.0_x64-setup.exe` from the [releases page](https://github.com/ShahnawazAbedin/everpane/releases) and run it. It installs for your Windows account only and needs no administrator rights. Windows may warn about an unknown publisher, because the installer is not signed.
 2. Open Everpane from the Start menu. You need no account.
 
 **Updating later:** make a backup in Settings, Backup and data. Close Everpane, then run the new installer. When it says that an older version is installed, choose **Install over it and keep my data**.
@@ -53,7 +53,7 @@ Your first ten minutes:
 2. **Look at Home.** It shows what is overdue, due today, coming in the next 7 days and on hold.
 3. **Store your important files.** Open **Library**, choose **Add**, and add your CV, marksheets or certificates. Later you find them by name or by a word inside, and copy them into an email.
 4. **Add an application.** Open **Applications**, choose **New application**, and enter the deadline and the next step. Home shows it when the date comes close.
-5. **Try a tool.** Open **Tools** to turn Word into PDF, make a photo smaller than 100 KB, or join PDF files. Your originals are never changed.
+5. **Try a tool.** Open **Tools** to turn Word into PDF, make a photo or a PDF fit an upload limit, or join PDF files. Your originals are never changed.
 6. **Connect Gmail, if you want.** Everpane then shows which mails need a reply. It takes about ten minutes, see [Gmail setup](docs/GMAIL_SETUP.md).
 7. **Make a backup.** Open **Settings**, then **Backup and data**, and choose **Back up now**.
 
@@ -68,7 +68,7 @@ Everpane is one small program on your PC, with one database file and a folder fo
 | Part | Made with | Why |
 |---|---|---|
 | What you see | React and TypeScript, with an own design | Fast pages that load only when you open them |
-| Window and installer | Tauri | Uses the browser engine that Windows already has, so the installer is only 6.7 MB |
+| Window and installer | Tauri | Uses the browser engine that Windows already has, so the installer is only 6.8 MB |
 | All rules and calculations | Rust | Fast and careful with memory |
 | Your records | SQLite | One file on your PC that is easy to back up |
 | Passwords and sign-ins | Windows Credential Manager | Never stored in the database or in files |
@@ -76,7 +76,7 @@ Everpane is one small program on your PC, with one database file and a folder fo
 | Text in scans and photos | The text recognition of Windows | Works without the internet |
 | AI, optional | Ollama with Qwen, Gemma or another model | Your texts stay on your PC |
 
-On the laptop it was measured on, Everpane opens in about half a second and uses about 180 MB of memory at rest, see the [performance report](docs/PERFORMANCE_REPORT.md). For version 0.5.0, 91 tests of the core and 283 checks of the interface passed, and the installer was tried out.
+On the laptop it was measured on, Everpane opens in about half a second and uses about 180 MB of memory at rest, see the [performance report](docs/PERFORMANCE_REPORT.md). For version 0.6.0, 103 tests of the core and 326 checks of the interface passed, and updating from 0.5.0 was tried out.
 
 **How it came about:** it began as a [written specification](docs/README.md) of what the app should do. The code was written by Claude, an AI model by Anthropic, following that specification and the owner's decisions and feedback after each version.
 
@@ -87,6 +87,7 @@ On the laptop it was measured on, Everpane opens in about half a second and uses
 | 0.3.0 | My Documents and AI on this PC |
 | 0.4.0 | The glass look, colours for urgency, Word to PDF and back, Markdown files |
 | 0.5.0 | The new name Everpane (before: LifeOS), and open source |
+| 0.6.0 | Smaller PDF files and PDF passwords, your own stages for applications, tasks from emails with AI, better email suggestions and quick capture |
 
 Every change is listed in [What changed](docs/IMPLEMENTATION_STATUS.md#8-what-changed).
 
@@ -98,21 +99,13 @@ This is the plan today. It has no fixed dates, and the order can change. Nothing
 
 | Feature | What it means for you |
 |---|---|
-| Better email suggestions | Rules corrected with real mail, so that fewer requests are missed or misread |
-| Tasks from emails with AI | The model on your PC finds what you have to do in a mail, each with the sentence it comes from. You still decide what becomes a task |
-| Smaller PDF files and PDF passwords | Make a PDF fit an upload limit, and protect or open it with a password |
-| Your own stages for applications | Rename, add and order the steps, such as "Test" or "Second interview" |
-| Clearer quick capture | Sentences such as "remind me at 18:00 to call the bank" are understood completely |
-
-**After that**
-
-| Feature | What it means for you |
-|---|---|
 | Google Calendar | See your Google events beside your tasks |
 | Study goals and revision | A weekly goal, and reminders to repeat a topic before you forget it |
 | Daily and weekly review | A short look at what is done, what is left and what comes |
 | Automatic backups | Everpane makes a backup by itself on the days you choose |
 | Receipts and tables | Attach a receipt to an expense, and export lists for Excel (CSV) |
+
+**All the time:** the email rules get corrected with your reports. In version 0.6.0 they were improved with invented sentences, not with real mail.
 
 **Ideas, not decided yet:** email suggestions in more languages, Outlook, importing papers from Zotero and BibTeX, QR codes and unit conversion, a signed installer without the Windows warning.
 

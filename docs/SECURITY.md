@@ -1,6 +1,6 @@
 # Privacy and security
 
-This describes version 0.5.0 as built. Everything about mail is in [EMAIL_PRIVACY.md](EMAIL_PRIVACY.md).
+This describes version 0.6.0 as built. Everything about mail is in [EMAIL_PRIVACY.md](EMAIL_PRIVACY.md).
 
 ## 1. What needs the internet or your consent
 
@@ -31,6 +31,7 @@ This describes version 0.5.0 as built. Everything about mail is in [EMAIL_PRIVAC
 | Text that gives orders to the model | The model can only write text. It cannot open, send, change or delete anything, and links in its answers cannot be clicked |
 | A model that runs on foreign servers | Not offered, checked again before every use, and switched off in the Ollama that Everpane starts |
 | Harmful ZIP file | Entries that point outside the chosen folder are refused, and so is a ZIP that grows far beyond a normal size |
+| Password of a PDF | Used once and forgotten. It is not stored, not logged and not part of a file name. The copy is protected with AES and 256 bits. A PDF whose author forbids changes is left as it is |
 | Damaged picture or PDF | The type is read from the content, pictures are limited to 120 megapixels, and a fault ends only that one step |
 | Harmful code in the interface | It cannot reach files, the network, programs or the database directly. Only a fixed list of requests, each checked again |
 | Accidental loss | Originals are never overwritten, a trash with undo, undo for renaming, a copy of the database before every upgrade and every restore |

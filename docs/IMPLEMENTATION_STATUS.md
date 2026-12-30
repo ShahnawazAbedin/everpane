@@ -1,6 +1,6 @@
 # Implementation status
 
-Version 0.5.0, 30 December 2026. This table follows the list of features asked for when the app was built. The original specification is tracked in [PRODUCT_STATUS.md](PRODUCT_STATUS.md).
+Version 0.6.0, 30 December 2026. This table follows the list of features asked for when the app was built. The original specification is tracked in [PRODUCT_STATUS.md](PRODUCT_STATUS.md).
 
 ## In short
 
@@ -8,25 +8,26 @@ Version 0.5.0, 30 December 2026. This table follows the list of features asked f
 |---|---|
 | Design, window, all 19 modules | Built and tested |
 | Word to PDF, PDF to Word, Markdown files | Built, and tested with the real Microsoft Word 16 |
+| Smaller PDF files, PDF passwords | Built and tested. The protection was also checked with a separate program and with the PDF reader of Edge |
 | Colours for urgency, areas and tabs, New buttons | Built and tested |
 | My Documents | Built and tested |
-| AI on this PC, with Qwen, Gemma and other Ollama models | Built. The automatic tests use a **stand-in** for the model. In addition, the real Qwen 3.5 4B and Gemma 3 4B answered in each of the six functions, see [LOCAL_AI.md](LOCAL_AI.md#how-good-are-the-answers) |
+| AI on this PC, with Qwen, Gemma and other Ollama models | Built. The automatic tests use a **stand-in** for the model. In addition, the real Qwen 3.5 4B and Gemma 3 4B answered in each of the seven functions, see [LOCAL_AI.md](LOCAL_AI.md#how-good-are-the-answers) |
 | Moving from LifeOS, the earlier name | Built and tested, with data made by LifeOS 0.4.0 itself and with older databases |
-| Performance | Measured with 0.4.0, and the start again with 0.5.0. All targets met, processor use at rest only just, see [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md) |
+| Performance | Measured with 0.4.0, and the start again with 0.6.0. All targets met, processor use at rest only just, see [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md) |
 | Image Studio | Built and tested |
-| Gmail and Email Intelligence | Built. Connecting a real Gmail account was confirmed by hand. The automatic tests use a **simulated** Gmail, and how good the suggestions are for real mail has not been checked yet |
+| Gmail and Email Intelligence | Built. Connecting a real Gmail account was confirmed by hand. The automatic tests use a **simulated** Gmail, and how good the suggestions are for real mail has not been checked yet. The rules were measured with 40 invented sentences written after them: 0.5.0 read 27 correctly, 0.6.0 read 35. The five misses were corrected afterwards |
 
 ## How it was tested
 
 | Mark | Test | Result |
 |---|---|---|
-| **C** | Automatic tests of the core: `cargo test -p everpane-core` | 91 passed, and 3 more with the real Word |
-| **I** | Automatic use of the real interface with the real core, in a hidden browser: mail 10, images 9, everyday work 16, files 17, email actions and restore 15, subtasks 29, quiet hours 14, documents 44, AI on this PC 34, areas, colours and New buttons 40, Markdown 17, conversion with the real Word 12, moving from LifeOS 26 checks | 283 passed |
-| **W** | The real Windows program, operated and measured from outside. With 0.5.0: bringing over the data of an installed LifeOS 0.4.0, and the glass over a test pattern. With 0.4.0 also: the glass over a test pattern after 14 changes of theme and glass, and Word to PDF, PDF to Word and Markdown with the real Word | Passed |
-| **R** | Real answers from Qwen 3.5 4B and Gemma 3 4B in a real Ollama, with invented texts | Useful answers for all six functions. Two faults were found this way and fixed |
+| **C** | Automatic tests of the core: `cargo test -p everpane-core` | 103 passed, and 3 more with the real Word |
+| **I** | Automatic use of the real interface with the real core, in a hidden browser: mail 10, images 9, everyday work 16, files 17, email actions and restore 15, subtasks 29, quiet hours 14, documents 44, AI on this PC 34, areas, colours and New buttons 40, Markdown 17, conversion with the real Word 12, quick capture, own stages, smaller PDF and passwords 32, finding tasks with AI 11, moving from LifeOS 26 checks | 326 passed |
+| **W** | The real Windows program, operated and measured from outside. With 0.6.0: own stages, smaller PDF, PDF passwords and quick capture after an update from 0.5.0. With 0.5.0: bringing over the data of an installed LifeOS 0.4.0, and the glass over a test pattern. With 0.4.0 also: the glass over a test pattern after 14 changes of theme and glass, and Word to PDF, PDF to Word and Markdown with the real Word | Passed |
+| **R** | Real answers from Qwen 3.5 4B and Gemma 3 4B in a real Ollama, with invented texts | Useful answers for all seven functions. Three faults were found this way and fixed |
 | **V** | Looked at by eye in pictures, dark and light | Done for the main screens |
 | **U** | LifeOS data brought into Everpane and compared value by value: data made with 0.4.0 itself, with mail, documents and a sign-in, everyday data of 0.3.0, two databases in the older format of 0.1.0 and 0.2.0, and two with 20,000 records | 60 checks passed for the older databases. Nothing changed in the content. The old folder stayed as it was |
-| **S** | The installer, operated by its own buttons, as separately named test programs. With 0.5.0: Everpane installed beside LifeOS 0.4.0, refused to copy while LifeOS ran in the background, copied everything after it was closed, then LifeOS and later Everpane uninstalled. The licence files are installed and are the same as in the project. With 0.4.0: updating over 0.3.0, and with the other choice, which uninstalls first | Passed. All data kept in every case, also after uninstalling |
+| **S** | The installer, operated by its own buttons, as separately named test programs. With 0.6.0: installed over 0.5.0 with records and a document, then uninstalled, and the move from LifeOS 0.4.0 again. With 0.5.0: Everpane installed beside LifeOS 0.4.0, refused to copy while LifeOS ran in the background, copied everything after it was closed, then LifeOS and later Everpane uninstalled. The licence files are installed and are the same as in the project. With 0.4.0: updating over 0.3.0, and with the other choice, which uninstalls first | Passed. All data kept in every case, also after uninstalling |
 
 **Confirmed by hand, with 0.1.0:** installing the app on an everyday PC, and connecting it to a real Gmail account.
 
@@ -49,7 +50,7 @@ Version 0.5.0, 30 December 2026. This table follows the list of features asked f
 | New menu in the sidebar, New button in every list, plus in every board column, menu for every row, right mouse button | `create.tsx`, `records.tsx`, `app.tsx` | I, V | Done | |
 | Collapsible sidebar, hidden modules, recently used | `app.tsx`, `settings.tsx` | V | Done | |
 | Search and command palette | `app.tsx`, `entity.rs` | C, I | Done | Mail: subjects and people only |
-| Quick capture with a preview | `app.tsx`, `services.rs` | C, I | Done | Only while Everpane is active |
+| Quick capture with a preview, also for a time without a day | `app.tsx`, `services.rs`, `dates.rs` | C, I, W | Done | Only while Everpane is active |
 | Notification centre | `app.tsx`, `services.rs` | C, I | Done | No settings per kind of message |
 | Keyboard shortcuts | `app.tsx` | I in part, V | Done | |
 | Own pointers, inside the window only | `src/assets/`, `tokens.css` | V | Done | Do not follow Windows pointer size |
@@ -65,13 +66,16 @@ Version 0.5.0, 30 December 2026. This table follows the list of features asked f
 | Calendar | `calendar.tsx` | C, V | Done | Month and agenda. No Google Calendar |
 | Reminders | `reminders.tsx`, `api.rs` | C, I | Done | Everpane must be running |
 | Quiet hours, over midnight and across clock changes | `settings.tsx`, `services.rs`, `dates.rs` | C, I, W, V | Done | The same every day, no exceptions |
-| PhD and Job Applications, board, interviews | `records.tsx` | C, I | Done | Stages are fixed |
+| PhD and Job Applications, board, interviews | `records.tsx` | C, I | Done | |
+| Own stages for applications: rename, add, order, remove, kind | `stages.tsx`, `services.rs` | C, I, W, V | Done | Not for projects and papers |
 | Contacts and organizations | `records.tsx` | C, I | Done | No merging |
 | Study Tracker | `study.tsx` | C, I | Done | No revision plan or goals |
 | Research Workspace | `records.tsx` | C | Done as basic records | No comparison of experiments, no BibTeX |
 | Projects and milestones | `records.tsx` | C | Done | No timeline |
 | Knowledge Vault | `records.tsx` | C, I | Done | No folders or versions |
-| Document Studio | `documents.tsx`, `files.rs` | C, I | Done for combining, splitting, turning, pictures to PDF | No compression or passwords |
+| Document Studio | `documents.tsx`, `files.rs` | C, I | Done for combining, splitting, turning, pictures to PDF | No watermarks |
+| Smaller PDF: three qualities, or a size it has to fit | `shrink.tsx`, `shrink.rs` | C, I, W, V | Done | Only pictures get smaller |
+| PDF password: set, or save a copy without it | `shrink.tsx`, `shrink.rs` | C, I, W, V | Done | No preview of protected files |
 | Word, RTF, ODT, Markdown and text to PDF, several at once | `convert.tsx`, `convert/word.rs` | C, I, W, all with the real Word | Done | Needs Microsoft Word |
 | PDF to Word, with the same layout | `convert.tsx`, `convert/word.rs` | C, I, W, all with the real Word | Done | Needs Microsoft Word. Never exact |
 | PDF to Word, text only | `convert/pdf.rs`, `convert/docx.rs` | C, I | Done | Works without Word |
@@ -108,6 +112,7 @@ How to use it, and its limits: [LOCAL_AI.md](LOCAL_AI.md).
 | Start Ollama when needed, at low priority, and end it again | `ai/engine.rs` | C, W | Done | An Ollama that you started is never stopped |
 | Warning when too little memory is free, Stop at any time | `ai/engine.rs`, `ai.tsx` | C, I | Done | The need is an estimate |
 | Summarise a conversation, draft a reply | `email.tsx`, `ai/mod.rs` | I, R | Done | |
+| Find tasks in a conversation, each with its sentence, create the chosen ones | `email.tsx`, `ai/mod.rs`, `email/mod.rs` | C, I, R, V | Done | Can miss tasks or take advertising for one |
 | Suggest steps for a task | `records.tsx`, `ai/mod.rs` | C, I, R | Done | |
 | Summarise a note or a document | `records.tsx`, `ai/mod.rs` | C, I, R | Done | Long texts are read in part, and the result says so |
 | Ask about a document, with the passage that proves the answer | `ai/mod.rs` | C, I, R | Done | The passage is checked, the answer is not |
@@ -139,6 +144,7 @@ The connection with a real account was confirmed by hand. Everything else here w
 | Meetings, interviews | `signals.rs` | C, I | Done | |
 | Academic, job, research and newsletter mail; application news | `email/mod.rs` | C | Done | Based on words and addresses |
 | Follow-up after 7 days without an answer | `email/mod.rs` | C | Done | The 7 days are fixed |
+| Look again at mail of the last 60 days when the rules get better | `gmail/sync.rs`, `signals.rs` | C | Done, simulated | Older mail keeps what was found before |
 | Nine sections | `email.tsx` | I, V | Done | |
 | Sentence, reason, confidence, link to the mail | `email.tsx` | V | Done | |
 | Create task, reminder, event, waiting for, contact, link to application; dismiss, mark as reviewed, undo | `email/mod.rs`, `email.tsx` | C, I | Done | |
@@ -173,6 +179,20 @@ For the open questions in [PLAN_OVERVIEW.md](PLAN_OVERVIEW.md), the recommended 
 The plan for the next versions is in the [README](../README.md#what-comes-next).
 
 ## 8. What changed
+
+### 0.6.0
+
+| Change | Detail |
+|---|---|
+| **Smaller PDF** | Tools → Document Studio → Smaller PDF. Three qualities, or a size it has to fit, such as 2 MB for an online form. The original stays. |
+| **PDF password** | Tools → Document Studio → PDF password. Save a copy that opens only with a password, or a copy without it if you know the password. |
+| **Your own stages** | PhD and Job Applications → More → Change the stages. Rename, add, order and remove. Applications in a removed stage move to one you choose. |
+| **Find tasks** | In an open conversation, if AI on this PC is on. Each task stands with its sentence, and only the ones you tick are created. |
+| **Better email suggestions** | More ways to ask, promise and name a day are understood, and fewer ordinary sentences are taken for a request. New: tests for an application, an application in review, meetings that were moved or cancelled. The next Sync looks again at mail of the last 60 days. |
+| **Quick capture** | "Remind me at 18:00 to call the bank" is understood completely. The task line says which day it took. |
+| **Fixed: narrow window** | The tabs of Document Studio fit also in the smallest window. |
+
+The database format did not change since 0.3.0.
 
 ### 0.5.0
 

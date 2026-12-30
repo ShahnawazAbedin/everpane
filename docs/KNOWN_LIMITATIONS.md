@@ -1,6 +1,6 @@
 # Known limitations
 
-What Everpane 0.5.0 does not do, or not fully. Nothing in this list is presented as working inside the app.
+What Everpane 0.6.0 does not do, or not fully. Nothing in this list is presented as working inside the app.
 
 ## Needs something from you
 
@@ -12,7 +12,9 @@ What Everpane 0.5.0 does not do, or not fully. Nothing in this list is presented
 ## Email Intelligence
 
 - Rules read **English** text only. Mail in other languages is listed, but gets few or no suggestions.
-- Rules can miss things or misread them. Every suggestion therefore shows the sentence it comes from, a reason and a confidence.
+- Rules can miss things or misread them. They were improved with invented sentences and have **not been compared with real mail**. Every suggestion therefore shows the sentence it comes from, a reason and a confidence.
+- After an update with better rules, the next Sync looks once more at mail of the last 60 days. Older mail keeps what was found before.
+- "Within 5 working days" is counted as 5 ordinary days. Weekends and holidays are not skipped. A note says so.
 - Search covers subjects and people, not message text.
 - Attachments are listed by name and not opened.
 - Everpane never sends mail. A reply is copied, or opened in Gmail in your browser, and you send it there.
@@ -29,7 +31,7 @@ What Everpane 0.5.0 does not do, or not fully. Nothing in this list is presented
 - Tasks have no category field and no record of the time actually spent. Tags and links are available.
 - Quiet hours are the same every day and have **no exceptions**: urgent reminders wait as well. Everpane tells you when you set a reminder into them.
 - There are no settings per kind of notification.
-- Quick capture needs a day with a time. "Remind me at 18:00 today" is understood, "remind me at 18:00" leaves the day and time for you to fill in. A leftover word can stay in the name, for example "at". Look at the preview before you save.
+- Quick capture reads English only. When you write a time without a day, it takes today, or tomorrow if that time is over, and says so. A time in the middle of a name, such as "the 10:30 talk", stays in the name. Look at the preview before you save.
 - Reminders need Everpane running. If the PC was off, a missed reminder appears at the next start.
 - Windows shows the messages of a program under its own name only after installation.
 - Quick capture works while the Everpane window is active. There is no shortcut that works in other programs.
@@ -41,7 +43,7 @@ What Everpane 0.5.0 does not do, or not fully. Nothing in this list is presented
 - Projects have a list and a board, no timeline. Progress is calculated from finished tasks.
 - Everpane does not warn when the same position is added twice.
 - The document checklist of an application records names and states. Files can be linked to the application from My Documents, but not to a single line of the checklist.
-- Stages cannot be renamed or added.
+- PhD and job applications have stages you can change, up to 30 each. The stages of projects and papers are fixed. Removing a stage cannot be undone, but its applications move to a stage you choose.
 - There is no CSV or PDF export. JSON export contains everything.
 
 ## My Documents
@@ -61,6 +63,7 @@ What Everpane 0.5.0 does not do, or not fully. Nothing in this list is presented
 - When you ask about a document, Everpane checks whether the quoted passage really stands there. It does not check the answer itself.
 - Long texts are read in part. The result says so.
 - The answers were tried with a few short English texts only. Other languages and long documents were not tried.
+- **Find tasks** can miss a task, take advertising for one, or put two into one. Everpane shows only tasks whose sentence really stands in the message, and takes the day from that sentence. Attachments are not read.
 - The model does nothing by itself: no automatic sorting, no suggestions in the background.
 
 ## Document Studio, images and files
@@ -73,7 +76,11 @@ What Everpane 0.5.0 does not do, or not fully. Nothing in this list is presented
 - A document larger than 60 MB is not converted.
 - If Everpane is ended by force during a conversion, a copy of the document can stay behind in the temporary folder of Windows.
 - While Word converts a PDF, it may show a short notice of its own. Everpane confirms this one notice and no other window.
-- PDF: combine, split, reorder, turn, and pictures to PDF. **Not built:** compressing PDF, passwords, PDF to pictures and watermarks.
+- PDF: combine, split, reorder, turn, make smaller, passwords, and pictures to PDF. **Not built:** PDF to pictures and watermarks.
+- **Smaller PDF** changes only pictures. A PDF with just text hardly gets smaller. Black and white scans, pictures in printing colours (CMYK) and rare formats stay as they are. If a limit is not possible, Everpane says so and shows the smallest size.
+- **PDF password** uses the strongest protection of the PDF standard (AES with 256 bits). Current programs such as Edge open it, very old ones may not. The PDF part inside Windows cannot, so Everpane shows no preview of such a file in My Documents. A forgotten password cannot be recovered.
+- A PDF that opens freely but forbids printing or copying is left as it is. Everpane does not remove such limits.
+- A digital signature is no longer valid in a smaller copy or in a copy with another password setting. Everpane says so before.
 - Combining PDF files does not carry over bookmarks and form fields. Protected files are refused.
 - Images: see the limits in [IMAGE_STUDIO.md](IMAGE_STUDIO.md).
 - ZIP files with a password are not supported.

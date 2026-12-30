@@ -1,10 +1,12 @@
 //! Everyday behaviour built on the record layer.
 
 use crate::{dates::{self, find_dates, Rule}, db::{self, new_id, now_ms}, entity::{self, rows}, Error, Result};
-use jiff::{civil::Date, ToSpan};
+use jiff::ToSpan;
+use regex::Regex;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
+use std::sync::LazyLock;
 
 fn map(v: Value) -> Map<String, Value> { match v { Value::Object(m) => m, _ => Map::new() } }
 
@@ -309,10 +311,83 @@ pub fn notification_action(conn: &Connection, id: Option<&str>, action: &str) ->
     Ok(())
 }
 
+// ---- stages of applications -----------------------------------------------
+
+/// What a stage stands for. The name is free; this decides the colour and what still counts as open.
+const STAGE_KINDS: &[&str] = &["lead", "preparing", "submitted", "interview", "offer", "accepted", "rejected", "withdrawn"];
+
+#[derive(serde::Deserialize)]
+pub struct Stage { pub id: Option<String>, pub name: String, pub category: String }
+
+fn application_pipeline(conn: &Connection, applies: &str) -> Result<String> {
+    if !applies.starts_with("application_") { return Err(Error::invalid("Only the stages of applications can be changed.")); }
+    conn.query_row("SELECT id FROM pipeline WHERE applies_to=? AND is_default=1", [applies], |r| r.get(0)).optional()?.ok_or_else(|| Error::invalid("Only the stages of applications can be changed."))
+}
+
+/// The stages in their order, and how many applications are in each. Those in the
+/// archive and in the trash count too, because they can come back.
+pub fn stages(conn: &Connection, applies: &str) -> Result<Vec<Value>> {
+    rows(conn, "SELECT s.id, s.name, s.category, (SELECT count(*) FROM application a WHERE a.stage_id=s.id) AS used FROM pipeline_stage s WHERE s.pipeline_id=? AND s.archived_at IS NULL ORDER BY s.position", [application_pipeline(conn, applies)?])
+}
+
+/// Replaces the list of stages. `moves` says for each removed stage in which place of
+/// the new list its applications go. Without it, a stage in use cannot be removed.
+pub fn save_stages(conn: &Connection, applies: &str, wanted: &[Stage], moves: &std::collections::HashMap<String, usize>) -> Result<()> {
+    let pipeline = application_pipeline(conn, applies)?;
+    let present = stages(conn, applies)?;
+    let text = |v: &Value, k: &str| v[k].as_str().unwrap_or_default().to_string();
+    if wanted.is_empty() || wanted.len() > 30 { return Err(Error::invalid("Keep between 1 and 30 stages.")); }
+    let (mut names, mut kept) = (std::collections::HashSet::new(), std::collections::HashSet::new());
+    for s in wanted {
+        let name = s.name.trim();
+        if name.is_empty() { return Err(Error::invalid("Every stage needs a name.")); }
+        if name.chars().count() > 40 { return Err(Error::invalid("The name of a stage can have 40 characters at most.")); }
+        if !names.insert(name.to_lowercase()) { return Err(Error::invalid(format!("There are two stages with the name \"{name}\"."))); }
+        if !STAGE_KINDS.contains(&s.category.as_str()) { return Err(Error::invalid("Choose what the stage stands for.")); }
+        if let Some(id) = &s.id {
+            if !present.iter().any(|p| p["id"] == id.as_str()) || !kept.insert(id.clone()) { return Err(Error::invalid("The stages have changed meanwhile. Open them again.")); }
+        }
+    }
+    let gone: Vec<&Value> = present.iter().filter(|p| !kept.contains(&text(p, "id"))).collect();
+    for g in &gone {
+        if g["used"].as_i64().unwrap_or(0) > 0 && !moves.get(&text(g, "id")).is_some_and(|to| *to < wanted.len()) { return Err(Error::new("stage_used", format!("Choose where the applications in \"{}\" go.", text(g, "name")))); }
+    }
+    // Names are unique in the database, also in between. So that two can be exchanged,
+    // every present name makes room first.
+    conn.execute("UPDATE pipeline_stage SET name=id WHERE pipeline_id=?", [&pipeline])?;
+    let mut ids = vec![];
+    for (at, s) in wanted.iter().enumerate() {
+        let id = s.id.clone().unwrap_or_else(new_id);
+        conn.execute("INSERT INTO pipeline_stage(id,pipeline_id,name,position,category) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name, position=excluded.position, category=excluded.category", params![id, pipeline, s.name.trim(), at as i64, s.category])?;
+        ids.push(id);
+    }
+    let now = now_ms();
+    let mut touched = vec![];
+    for g in &gone {
+        let from = text(g, "id");
+        if let Some(to) = moves.get(&from).and_then(|i| ids.get(*i).map(|id| (id, wanted[*i].name.trim()))) {
+            for a in rows(conn, "SELECT id FROM application WHERE stage_id=?", [&from])? {
+                let a = text(&a, "id");
+                conn.execute("INSERT INTO status_history(id,record_id,field,from_value,to_value,changed_at) VALUES(?,?,'stage',?,?,?)", params![new_id(), a, text(g, "name"), to.1, now])?;
+                touched.push(a);
+            }
+            conn.execute("UPDATE application SET stage_id=? WHERE stage_id=?", params![to.0, from])?;
+        }
+        conn.execute("DELETE FROM pipeline_stage WHERE id=?", [&from])?;
+    }
+    // The search also knows the names of stages.
+    for p in present.iter().filter(|p| wanted.iter().any(|w| w.id.as_deref() == p["id"].as_str() && p["name"] != w.name.trim())) {
+        touched.extend(rows(conn, "SELECT id FROM application WHERE stage_id=?", [&text(p, "id")])?.iter().map(|a| text(a, "id")));
+    }
+    for id in touched { entity::index(conn, &id)?; }
+    entity::log(conn, None, "changed", "Changed the stages of applications")
+}
+
 // ---- quick capture --------------------------------------------------------
 
 /// Reads one typed line. The result is shown to the user before it is saved.
-pub fn parse_capture(text: &str, today: Date) -> Value {
+pub fn parse_capture(text: &str, now: jiff::civil::DateTime) -> Value {
+    let today = now.date();
     let mut rest = text.trim().to_string();
     let mut kind = "task";
     let lower = rest.to_lowercase();
@@ -330,17 +405,45 @@ pub fn parse_capture(text: &str, today: Date) -> Value {
         }
     }
     rest = words.join(" ");
-    let found = if matches!(kind, "note" | "contact") { None } else { find_dates(&rest, today).into_iter().next() };
-    let mut title = rest.clone();
-    if let Some(f) = &found {
-        title.replace_range(f.start..f.end, "");
-        title = title.split_whitespace().collect::<Vec<_>>().join(" ");
-        for w in [" by", " on", " at", " due", " before", " until"] { if let Some(t) = title.strip_suffix(w) { title = t.into(); } }
-        title = title.trim_matches([',', ' ', '-']).to_string();
+    let (mut date, mut time, mut note, mut spans) = (None, None, None, vec![]);
+    if !matches!(kind, "note" | "contact") {
+        if let Some(f) = find_dates(&rest, today).into_iter().next() {
+            spans.push(f.day_at);
+            spans.extend(f.time_at);
+            (date, time, note) = (Some(f.date), f.time, f.note);
+        }
+        // The time can stand far from the day, or alone.
+        if time.is_none() {
+            let alone = dates::find_times(&rest).into_iter().find(|t| !spans.iter().any(|s| t.0 < s.1 && s.0 < t.1) && (matches!(kind, "reminder" | "calendar_event") || LEAD.is_match(&rest[..t.0])));
+            if let Some((a, b, t)) = alone {
+                spans.push((a, b));
+                if date.is_none() {
+                    // Which day is meant is a guess, and the preview says so.
+                    let past = dates::parse_time(&t).is_ok_and(|(h, m)| (h, m) <= (now.hour(), now.minute()));
+                    date = Some(if past { today.tomorrow().unwrap_or(today) } else { today }.to_string());
+                    note = Some(if past { "Only a time was written, and it has passed today. Tomorrow is assumed." } else { "Only a time was written. Today is assumed." }.to_string());
+                }
+                time = Some(t);
+            }
+        }
     }
-    if title.is_empty() { title = rest; }
-    json!({"kind": kind, "title": title, "date": found.as_ref().map(|f| &f.date), "time": found.as_ref().and_then(|f| f.time.clone()), "note": found.and_then(|f| f.note), "tags": tags, "priority": priority})
+    let mut title = rest.clone();
+    spans.sort_unstable();
+    for (a, b) in spans.iter().rev() {
+        let from = LEAD.find(&title[..*a]).map_or(*a, |m| m.start());
+        title.replace_range(from..*b, " ");
+    }
+    if !spans.is_empty() {
+        title = GAPS.replace_all(&title.split_whitespace().collect::<Vec<_>>().join(" "), "$1").trim_matches([',', ' ', '-', ';', ':']).to_string();
+        if kind == "reminder" { for w in ["to ", "about ", "that "] { if let Some(t) = title.strip_prefix(w) { title = t.trim().into(); break; } } }
+    }
+    if title.trim_matches('.').is_empty() { title = rest; }
+    json!({"kind": kind, "title": title, "date": date, "time": time, "note": note, "tags": tags, "priority": priority})
 }
+/// The small words that lead to a day or a time and make no sense without it.
+static LEAD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)(?:\b(?:by|on|at|due|before|until|for|from)\s+(?:the\s+)?)+$").expect("valid pattern"));
+/// Commas that stand next to each other, or alone after a space, once a day is taken out.
+static GAPS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?:\s*,)*\s*([,.;!?])").expect("valid pattern"));
 
 pub fn save_capture(conn: &Connection, c: &Value) -> Result<Value> {
     let (kind, title, date, time) = (c["kind"].as_str().unwrap_or("task"), c["title"].as_str().unwrap_or_default(), &c["date"], &c["time"]);
@@ -550,7 +653,7 @@ mod tests {
 
     #[test]
     fn capture_reads_a_line() {
-        let p = |t: &str| parse_capture(t, "2026-12-29".parse().unwrap());
+        let p = |t: &str| parse_capture(t, "2026-12-29T12:00".parse().unwrap());
         let c = p("Send the report to Ana tomorrow at 5 pm #phd !high");
         assert_eq!((c["kind"].as_str(), c["title"].as_str(), c["date"].as_str(), c["time"].as_str(), c["priority"].as_i64(), c["tags"][0].as_str()),
             (Some("task"), Some("Send the report to Ana"), Some("2026-12-30"), Some("17:00"), Some(2), Some("phd")));
@@ -560,6 +663,85 @@ mod tests {
         assert_eq!(p("tomorrow")["title"], "tomorrow");
         assert!(p("Buy 15 eggs #1")["date"].is_null());
         assert_eq!(p("")["title"], "");
+    }
+
+    #[test]
+    fn capture_takes_out_only_the_day_and_the_time() {
+        let p = |t: &str| { let c = parse_capture(t, "2026-12-29T12:00".parse().unwrap()); let s = |k: &str| c[k].as_str().unwrap_or("-").to_string(); format!("{} | {} | {} | {}", s("kind"), s("title"), s("date"), s("time")) };
+        for (text, want) in [
+            ("Remind me at 18:00 today to call the bank", "reminder | call the bank | 2026-12-29 | 18:00"),
+            ("remind me tomorrow at 9 am to call the bank", "reminder | call the bank | 2026-12-30 | 09:00"),
+            ("remind me at 18:00 to call the bank", "reminder | call the bank | 2026-12-29 | 18:00"),
+            ("remind me at 8 am to take the bus", "reminder | take the bus | 2026-12-30 | 08:00"),
+            ("Remind me about the exam on Friday", "reminder | the exam | 2027-01-01 | -"),
+            ("Friday call Bo at 5 pm", "task | call Bo | 2027-01-01 | 17:00"),
+            ("Meet Ana on Friday at 5 pm in the library", "task | Meet Ana in the library | 2027-01-01 | 17:00"),
+            ("Call the bank tomorrow about the new student loan at 5 pm", "task | Call the bank about the new student loan | 2026-12-30 | 17:00"),
+            ("Send the form by the 3rd of March", "task | Send the form | 2027-03-03 | -"),
+            ("Submit the statement, due by Friday", "task | Submit the statement | 2027-01-01 | -"),
+            ("Dinner, Friday, with Ana", "task | Dinner, with Ana | 2027-01-01 | -"),
+            ("Call Bo tomorrow.", "task | Call Bo. | 2026-12-30 | -"),
+            ("event: Group meeting 14:00", "calendar_event | Group meeting | 2026-12-29 | 14:00"),
+            ("Call Bo at 5 pm", "task | Call Bo | 2026-12-29 | 17:00"),
+            // A time that is part of the name stays in it, and so do ordinary words.
+            ("Read the notes of the 10:30 talk", "task | Read the notes of the 10:30 talk | - | -"),
+            ("Look at the results", "task | Look at the results | - | -"),
+            ("note: Lunch at 12:30 was good", "note | Lunch at 12:30 was good | - | -"),
+            ("at 18:00", "task | at 18:00 | 2026-12-29 | 18:00"),
+        ] { assert_eq!(p(text), want, "{text}"); }
+        let note = |t: &str| parse_capture(t, "2026-12-29T12:00".parse().unwrap())["note"].as_str().unwrap_or_default().to_string();
+        assert!(note("remind me at 18:00 to call").contains("Today is assumed") && note("remind me at 8 am to call").contains("Tomorrow is assumed") && note("Call Bo tomorrow at 5 pm").is_empty());
+    }
+
+    #[test]
+    fn stages_can_be_changed_without_losing_an_application() {
+        let (_d, c) = fresh();
+        let of = |c: &Connection| stages(c, "application_job").unwrap();
+        let names = |c: &Connection| of(c).iter().map(|s| s["name"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+        let list = |c: &Connection| of(c).iter().map(|s| Stage { id: s["id"].as_str().map(String::from), name: s["name"].as_str().unwrap().into(), category: s["category"].as_str().unwrap().into() }).collect::<Vec<_>>();
+        let none = std::collections::HashMap::new();
+        let stage = |c: &Connection, n: &str| of(c).iter().find(|s| s["name"] == n).unwrap()["id"].as_str().unwrap().to_string();
+        let app = |c: &Connection, t: &str, s: &str| entity::create(c, "application", t, map(json!({"app_type": "job", "stage_id": stage(c, s)}))).unwrap();
+        let (a, b, gone) = (app(&c, "Engineer", "Assessment"), app(&c, "Analyst", "Interview"), app(&c, "Deleted", "Assessment"));
+        entity::set_state(&c, &gone, "trash").unwrap();
+        assert_eq!(of(&c).iter().find(|s| s["name"] == "Assessment").unwrap()["used"], 2, "one in the trash counts too");
+
+        // Two names are exchanged, one is new, and the order changes.
+        let mut l = list(&c);
+        let (x, y) = (l.iter().position(|s| s.name == "Assessment").unwrap(), l.iter().position(|s| s.name == "Interview").unwrap());
+        (l[x].name, l[y].name) = ("Interview".into(), "Assessment".into());
+        l.insert(0, Stage { id: None, name: "  Dream job ".into(), category: "lead".into() });
+        save_stages(&c, "application_job", &l, &none).unwrap();
+        assert_eq!(names(&c)[..3], ["Dream job", "Saved", "Researching"]);
+        assert_eq!((entity::get(&c, &a).unwrap()["stage_id_label"].as_str(), entity::get(&c, &b).unwrap()["stage_id_label"].as_str()), (Some("Interview"), Some("Assessment")));
+        assert!(entity::search(&c, "assessment", 9).unwrap().iter().any(|h| h.to_string().contains("Analyst")), "the search knows the new name");
+        let first = entity::create(&c, "application", "New one", map(json!({"app_type": "job"}))).unwrap();
+        assert_eq!(entity::get(&c, &first).unwrap()["stage_id_label"], "Dream job", "new ones start in the first stage");
+
+        // A stage in use goes only when its applications have a place.
+        let id = stage(&c, "Interview");
+        let l: Vec<Stage> = list(&c).into_iter().filter(|s| s.id.as_deref() != Some(id.as_str())).collect();
+        let before = names(&c);
+        assert_eq!(save_stages(&c, "application_job", &l, &none).unwrap_err().code, "stage_used");
+        assert!(save_stages(&c, "application_job", &l, &[(id.clone(), 99)].into()).is_err());
+        assert_eq!(names(&c), before);
+        let to = l.iter().position(|s| s.name == "Offer").unwrap();
+        save_stages(&c, "application_job", &l, &[(id.clone(), to)].into()).unwrap();
+        assert!(!names(&c).contains(&"Interview".to_string()));
+        assert_eq!(entity::get(&c, &a).unwrap()["stage_id_label"], "Offer");
+        entity::set_state(&c, &gone, "restore").unwrap();
+        assert_eq!(entity::get(&c, &gone).unwrap()["stage_id_label"], "Offer");
+        assert_eq!(n(&c, "SELECT count(*) FROM status_history WHERE field='stage' AND from_value='Interview' AND to_value='Offer'"), 2);
+
+        // Mistakes change nothing. The other lists stay as they are.
+        let wrong = |f: &dyn Fn(&mut Vec<Stage>)| { let mut l = list(&c); f(&mut l); save_stages(&c, "application_job", &l, &none).unwrap_err().message };
+        assert!(wrong(&|l| l[1].name = "offer".into()).contains("two stages"));
+        assert!(wrong(&|l| l[1].name = " ".into()).contains("needs a name"));
+        assert!(wrong(&|l| l[1].category = "done".into()).contains("stands for"));
+        assert!(wrong(&|l| l[1].id = Some("unknown".into())).contains("changed meanwhile"));
+        assert!(wrong(&|l| l.clear()).contains("between"));
+        assert!(stages(&c, "project").is_err() && save_stages(&c, "research", &[], &none).is_err());
+        assert_eq!(stages(&c, "application_academic").unwrap().len(), 14);
     }
 
     #[test]

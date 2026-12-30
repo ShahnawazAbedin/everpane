@@ -29,7 +29,7 @@ In Settings, under **Show a date in red**, you can choose another number than 2 
 2. Click the task. The details open on the right: day, time, priority, repeat, subtasks and notes.
 3. Click the circle in front of a task when it is done.
 
-**Write it down quickly.** Press `Ctrl+Shift+N` and type one sentence, for example `Send report to Ana tomorrow at 5 pm #phd`. Everpane reads the day, the time and the tag, and shows you the result before you save it.
+**Write it down quickly.** Press `Ctrl+Shift+N` and type one sentence, for example `Send report to Ana tomorrow at 5 pm #phd`. Everpane reads the day, the time and the tag, and shows you the result before you save it. `Remind me at 18:00 to call the bank` works too: without a day, Everpane takes the next 18:00 and says so.
 
 **Waiting for someone.** The tab **Waiting for** in Tasks keeps what others owe you, with a day to ask again.
 
@@ -49,6 +49,8 @@ Email Intelligence reads your Gmail and tells you what needs you. It cannot send
 
 Nothing becomes a task, event or reminder until you click. The suggestions work for English mail only.
 
+**Find tasks with AI.** If you switched on [AI on this PC](#ai-on-this-pc), open a conversation and choose **Find tasks**. Every task stands with its sentence. Change the name or the day if you like, untick what you do not need, and choose **Create**.
+
 ## Applications
 
 Use **PhD Applications** and **Job Applications** to follow every application from the first idea to the answer.
@@ -57,6 +59,8 @@ Use **PhD Applications** and **Job Applications** to follow every application fr
 2. Open it and fill in the deadline, the next step and its day. Both appear on Home when they come close.
 3. Tick off the documents you need, such as CV and transcript.
 4. Switch from **List** to **Board** to see all stages next to each other, and drag a card to its next stage.
+
+**Your own stages.** Open the menu **More** (three dots) and choose **Change the stages**. You can rename, add, order and remove stages, such as "Test" or "Second interview". The kind beside the name decides the colour, and whether an application still counts as open. If you remove a stage that is in use, you choose where its applications go. PhD and job applications have separate stages.
 
 **Contacts** keeps professors, recruiters and other people, with a day to write to them again.
 
@@ -89,6 +93,8 @@ Your originals are never changed. Every tool makes a new file.
 | Turn a PDF into Word | Document Studio, **PDF to Word** | Choose the PDF, then the same layout (needs Microsoft Word) or text only |
 | Make a Markdown file (.md) | Document Studio, **Markdown** | Choose a file, or paste a text |
 | Join or split PDF files | Document Studio, **Combine PDF** | Choose files, set the order and the pages |
+| Make a PDF smaller, for an email or an upload limit | Document Studio, **Smaller PDF** | Choose the quality, or **Fit a limit** and enter for example 2 MB |
+| Protect a PDF with a password, or save a copy without it | Document Studio, **PDF password** | Choose the PDF and enter the password. Everpane does not store it, so keep it safe |
 | Make a PDF from photos | Document Studio, **Pictures to PDF** | Choose the pictures |
 | Get a photo under 100 KB for a form | Image Studio, **Compress** | Choose a target file size, then **Save copy** |
 | Resize, crop, turn or convert a picture | Image Studio | Choose the tool on the left, then **Save copy** |
@@ -110,7 +116,7 @@ This is optional and off at first. A model such as Qwen or Gemma runs in [Ollama
 
 1. Install Ollama and get a model, see [AI on this PC](LOCAL_AI.md).
 2. In Everpane, open **Settings**, then **Integrations**, and choose a model.
-3. New buttons appear where they help: summarise an email, a note or a document, draft a reply, suggest steps for a task, and ask a question about a document.
+3. New buttons appear where they help: summarise an email, a note or a document, find tasks in an email, draft a reply, suggest steps for a task, and ask a question about a document.
 
 A small model makes mistakes. Check names, numbers and dates.
 

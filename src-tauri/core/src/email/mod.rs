@@ -111,9 +111,11 @@ fn analyze_with(subject: &str, msgs: &[Msg], today: Date, name_of: impl Fn(&str)
                         Some("interview") => ("Interview invitation", "The message mentions an interview for your application."),
                         Some("offer") => ("Offer", "The wording matches an offer or acceptance."),
                         Some("rejection") => ("Application declined", "The wording matches a declined application."),
+                        Some("test") => ("Test for your application", "The message mentions a test or an assessment."),
+                        Some("review") => ("Application in review", "The message says that your application is being looked at."),
                         _ => ("Application received", "The message confirms that an application arrived."),
                     };
-                    drafts.push(make("application", m, u, format!("{title}: {who}"), reason.into(), if matches!(u.item.as_deref(), Some("offer")) { "medium" } else { "high" }, u.item.as_deref() != Some("received")));
+                    drafts.push(make("application", m, u, format!("{title}: {who}"), reason.into(), if matches!(u.item.as_deref(), Some("offer")) { "medium" } else { "high" }, !matches!(u.item.as_deref(), Some("received" | "review"))));
                 }
             }
         } else if days <= PROMISE_DAYS && !later.iter().any(|l| l.from_me) {
@@ -126,7 +128,8 @@ fn analyze_with(subject: &str, msgs: &[Msg], today: Date, name_of: impl Fn(&str)
             let confidence = if m.is_bulk { "low" } else if d.strong && d.note.is_none() { "high" } else { "medium" };
             drafts.push(make("deadline", m, d, format!("Deadline: {subject_clean}"), if d.strong { "A deadline with this date is written in the message." } else { "The message asks for something by this date." }.into(), confidence, !m.is_bulk && (weighty || soon(&d.date))));
         }
-        for e in s.meetings.iter().filter(|e| future(&e.date) && !m.is_bulk) {
+        // A later message that cancels or moves a meeting makes the earlier day worthless.
+        for e in s.meetings.iter().filter(|e| future(&e.date) && !m.is_bulk && !later.iter().any(|l| l.signals.calls_off)) {
             if drafts.iter().any(|x| x.kind == "meeting" && x.due_date == e.date) { continue; }
             let word = if e.item.as_deref() == Some("interview") { "Interview" } else { "Meeting" };
             let sure = e.strong && e.time.is_some() && e.note.is_none();
@@ -146,7 +149,7 @@ fn analyze_with(subject: &str, msgs: &[Msg], today: Date, name_of: impl Fn(&str)
             let explicit = ask.is_some();
             let mut f = f.clone();
             // A date inside a request is often the subject of it, not its due date.
-            if !last.signals.deadlines.iter().any(|d| d.date == f.date) { (f.date, f.time, f.note) = (None, None, None); }
+            if !f.strong && !last.signals.deadlines.iter().any(|d| d.date == f.date) { (f.date, f.time, f.note) = (None, None, None); }
             drafts.push(make("reply", last, &f, format!("Reply to {who}"), if explicit { "They asked you for something and yours is the next step." } else { "They asked a question or expect an answer." }.into(), if explicit { "high" } else { "medium" }, weighty));
         }
     } else if last.from_me && days <= REPLY_DAYS && (open_ask.is_some() || question.is_some()) && !last.to.is_empty() {
@@ -369,6 +372,44 @@ pub fn act(conn: &mut Connection, id: &str, action: &str, edit: &Value) -> Resul
     tx.execute("UPDATE email_suggestion SET status='accepted', decided_at=? WHERE id=?", params![now_ms(), id])?;
     tx.commit()?;
     Ok(json!({ "record_id": made }))
+}
+
+/// The same sentence of the same conversation becomes a task only once.
+fn task_key(thread: &str, task: &Value) -> String {
+    let (quote, part) = (task["quote"].as_str().unwrap_or_default(), task["part"].as_i64().unwrap_or(0));
+    format!("email-ai:{}", &blake3::hash(format!("{thread}|{}|{part}", entity::normalize(quote)).as_bytes()).to_hex()[..32])
+}
+
+/// Says which of these found tasks were created before.
+pub fn mark_known(conn: &Connection, thread: &str, found: &mut [Value]) -> Result<()> {
+    for t in found {
+        let key = task_key(thread, t);
+        t["known"] = json!(conn.query_row("SELECT CASE WHEN o.deleted_at IS NULL THEN 'task' ELSE 'trash' END FROM task t JOIN record o ON o.id=t.id WHERE t.dedupe_key=?", [key], |r| r.get::<_, String>(0)).optional()?);
+    }
+    Ok(())
+}
+
+/// The name in the user's own sent mail, or nothing.
+pub fn my_name(conn: &Connection) -> Result<String> {
+    Ok(conn.query_row("SELECT from_name FROM email_message WHERE from_me=1 AND from_name<>'' ORDER BY sent_at DESC LIMIT 1", [], |r| r.get(0)).optional()?.unwrap_or_default())
+}
+
+/// Creates the tasks the user chose and could change before: all of them, or none.
+pub fn add_tasks(conn: &Connection, thread: &str, tasks: &[Value]) -> Result<usize> {
+    if tasks.is_empty() { return Err(Error::invalid("Choose at least one task.")); }
+    let subject: String = conn.query_row("SELECT subject FROM email_thread WHERE id=?", [thread], |r| r.get(0)).optional()?.ok_or_else(|| Error::new("not_found", "This conversation is no longer stored."))?;
+    let source = thread_record(conn, thread)?;
+    for t in tasks {
+        let (title, quote) = (t["title"].as_str().unwrap_or_default().trim(), t["quote"].as_str().unwrap_or_default());
+        if title.is_empty() { return Err(Error::invalid("Give every task a name.")); }
+        let key = task_key(thread, t);
+        if conn.query_row("SELECT EXISTS(SELECT 1 FROM task WHERE dedupe_key=?)", [&key], |r| r.get::<_, bool>(0))? { return Err(Error::new("duplicate", format!("\"{title}\" was already created from this sentence."))); }
+        let date = t["date"].as_str().filter(|d| !d.is_empty());
+        let Value::Object(fields) = json!({"due_date": date, "due_time": date.and(t["time"].as_str().filter(|x| !x.is_empty())), "description": format!("From the email \"{subject}\": {quote}"), "status": "not_started", "origin": "gmail", "origin_record_id": source, "dedupe_key": key, "priority": 1}) else { continue };
+        let made = entity::create(conn, "task", title, fields)?;
+        entity::link(conn, &made, &source, "related")?;
+    }
+    Ok(tasks.len())
 }
 
 /// Removes every stored email, suggestion and draft. Tasks, events and other

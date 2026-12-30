@@ -1,6 +1,6 @@
 # Requirements coverage and status
 
-Every section of specs 01–10 with its state in version 0.5.0 (30 December 2026). The features that were asked for later, with their tests, are in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
+Every section of specs 01–10 with its state in version 0.6.0 (30 December 2026). The features that were asked for later, with their tests, are in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
 
 **DONE** means built and tested. **PARTIAL** is usable, and the note says what is missing. **PLANNED** is not built. **OPTIONAL** was marked optional or later by the specification and is not built.
 
@@ -28,7 +28,7 @@ The Phase column is the original plan. The order was changed later: design, perf
 | §7 PhD, academic and scholarship applications | PhD & Academic | application, application_academic | 3 | DONE |
 | §7 Job and internship applications | Jobs | application, application_job | 3 | DONE |
 | §7 Opportunities | Opportunities | application.is_opportunity | 3 | PARTIAL: as the first stages, no separate screen |
-| §7 Custom stages and preserved outcomes | Application page | pipeline, pipeline_stage, status_history | 3 | PARTIAL: outcomes and history kept, stages fixed |
+| §7 Custom stages and preserved outcomes | Application page | pipeline, pipeline_stage, status_history | 3 | DONE: rename, add, order, remove. Outcomes and history are kept |
 | §7 Document checklist, duplicate warning | Application page | application_requirement, application_document | 3 | PARTIAL: checklist yes, duplicate warning no |
 | §7 Export to CSV and PDF | PhD & Academic, Jobs | | 3 (CSV), 7 (PDF) | PLANNED |
 | §8 Contacts, organizations, merge | Contacts | contact, contact_email, organization | 2 basic, 3 full | PARTIAL: no merge |
@@ -126,7 +126,7 @@ The Phase column is the original plan. The order was changed later: design, perf
 | §1 Local, original-safe processing | All tools | 6A | DONE |
 | §2 Merge, split, extract, reorder, rotate, delete pages | Document Studio | 6A | DONE |
 | §2 PDF to image, images to PDF, text, metadata | Document Studio | 6A | PARTIAL: pictures to PDF. The text of a PDF is shown in My Documents |
-| §2 Compress, resize pages, passwords | Document Studio | 6A | PLANNED |
+| §2 Compress, resize pages, passwords | Document Studio | 6A | PARTIAL: smaller files and passwords. Pages keep their size |
 | §2 OCR, page numbers, watermark, redaction | Document Studio, My Documents | 9 | PARTIAL: text recognition in My Documents, the rest was optional and is not built |
 | §3 Word, RTF and ODT to PDF; PDF to Word; other text formats | Document Studio | 6C | DONE: with your own Microsoft Word, and Markdown as the text format |
 | §4 Resize, crop, rotate, flip, convert, compress | Image Studio | 6A | DONE |

@@ -2,17 +2,18 @@ import { ArrowDown, ArrowUp, FileImage, FilePlus2, FileText, RotateCw, X } from 
 import { useState } from "react";
 import { Btn, Check, Empty, Note, Seg } from "../components/ui";
 import { Convert, MakeMarkdown } from "./convert";
+import { Password, Smaller } from "./shrink";
 import { baseName, call, change, fmtSize, folderOf, go, IMAGE_TYPES, pickFiles, pickSave, toast, useFileDrop, useStore } from "../lib/core";
 
 type Part = { id: string; path: string; name: string; pages: number; size: number; ranges: string; turn: number };
-const TOOLS = [["to-pdf", "Word to PDF"], ["to-word", "PDF to Word"], ["markdown", "Markdown"], ["pdf", "Combine PDF"], ["pictures", "Pictures to PDF"]] as const;
+const TOOLS = [["to-pdf", "Word to PDF"], ["to-word", "PDF to Word"], ["markdown", "Markdown"], ["pdf", "Combine PDF"], ["smaller", "Smaller PDF"], ["password", "PDF password"], ["pictures", "Pictures to PDF"]] as const;
 type Tool = (typeof TOOLS)[number][0];
 export default function Documents() {
   const tab = useStore((s) => s.route.tab), tool: Tool = TOOLS.find(([k]) => k === tab)?.[0] ?? "to-pdf";
   return (
     <>
       <div className="head"><h1>Document Studio</h1><span className="tabs"><Seg label="Tool" value={tool} onChange={(t) => go("documents", t)} options={TOOLS.map(([value, label]) => ({ value, label }))} /></span></div>
-      {tool === "to-pdf" ? <Convert key="pdf" to="pdf" /> : tool === "to-word" ? <Convert key="docx" to="docx" /> : tool === "markdown" ? <MakeMarkdown /> : <Pages key={tool} mode={tool} />}
+      {tool === "to-pdf" ? <Convert key="pdf" to="pdf" /> : tool === "to-word" ? <Convert key="docx" to="docx" /> : tool === "markdown" ? <MakeMarkdown /> : tool === "smaller" ? <Smaller /> : tool === "password" ? <Password /> : <Pages key={tool} mode={tool} />}
     </>
   );
 }
@@ -63,7 +64,7 @@ function Pages({ mode }: { mode: "pdf" | "pictures" }) {
           {mode === "pdf" ? <p className="hint" style={{ margin: "10px 2px" }}>Write pages as 1-3, 7, 9- to the end. To change the order inside one file, write it that way, or add the file twice.</p> : <div style={{ margin: "10px 2px" }}><Check checked={a4} onChange={setA4}>A4 pages with a margin. Off: each page has the size of its picture.</Check></div>}
           {error && <div style={{ margin: "10px 0" }}><Note tone="bad">{error}</Note></div>}
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}><Btn kind="primary" disabled={busy} onClick={save}>{busy ? "Creating" : "Create PDF"}</Btn>{busy && <><span className="busy" /><Btn onClick={() => call("cancel", { job: "files" })}>Cancel</Btn></>}{!busy && <Btn icon={FilePlus2} onClick={choose}>Add files</Btn>}</div>
-          <p className="hint" style={{ marginTop: 18 }}>Bookmarks and form fields of the source files are not carried over. Protected PDFs cannot be opened.</p>
+          <p className="hint" style={{ marginTop: 18 }}>Bookmarks and form fields of the source files are not carried over. A PDF with a password must first be saved without it, under PDF password.</p>
         </div>
       )}
     </>

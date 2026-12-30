@@ -26,12 +26,12 @@ export function SyncBar() {
   const run = mail.last_run, left = mail.overview.totals.not_analyzed;
   if (mail.running || p) {
     const reading = !p || p.phase === "messages";
-    const share = reading && p?.estimate ? Math.min(0.98, p.seen / p.estimate) : null;
+    const again = p?.phase === "again", share = (reading || again) && p?.estimate ? Math.min(0.98, p.seen / p.estimate) : null;
     return (
       <div style={{ display: "grid", gap: 6, padding: "0 20px 12px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 12, color: "var(--text-2)" }}>
           <span className="busy" />
-          <span>{reading ? `${(p?.seen ?? 0).toLocaleString()} messages checked${p?.estimate ? ` of about ${p.estimate.toLocaleString()}` : ""}, ${(p?.added ?? 0).toLocaleString()} new${p?.failed ? `, ${p.failed} could not be read` : ""}` : "Looking for replies, deadlines and follow-ups"}</span>
+          <span>{again ? `Looking again at recent mail with better rules, ${p!.seen.toLocaleString()} of ${p!.estimate.toLocaleString()} messages` : reading ? `${(p?.seen ?? 0).toLocaleString()} messages checked${p?.estimate ? ` of about ${p.estimate.toLocaleString()}` : ""}, ${(p?.added ?? 0).toLocaleString()} new${p?.failed ? `, ${p.failed} could not be read` : ""}` : "Looking for replies, deadlines and follow-ups"}</span>
           <Btn icon={X} kind="small" style={{ marginLeft: "auto" }} onClick={() => call("cancel", { job: "mail" })}>Stop</Btn>
         </div>
         {share != null && <Meter value={share} />}

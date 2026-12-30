@@ -65,6 +65,7 @@ pub fn run(conn: &mut Connection, job: &mut Job) -> Result<Progress> {
         },
         _ => full(conn, job),
     };
+    let result = result.and_then(|p| read_again(conn, job).map(|_| p));
     // Whatever arrived is analysed, also after an interruption.
     let mut p = result.as_ref().map(Clone::clone).unwrap_or_default();
     p.phase = "analyzing";
@@ -120,6 +121,41 @@ fn full(conn: &mut Connection, job: &mut Job) -> Result<Progress> {
     save_cursor(conn, job.account, &start_history)?;
     // Catch what arrived while the long first sync was running.
     match incremental(conn, job, &start_history) { Ok(n) => { p.added += n.added; Ok(p) } Err(e) if e.code == "not_found" => Ok(p), Err(e) => Err(e) }
+}
+
+/// How far back mail is looked at again after the rules became better. Older mail asks for
+/// nothing any more, so it is left as it is.
+const AGAIN_DAYS: i64 = 60;
+
+/// Looks once more at recent mail that was read with older rules. Only what was found in it
+/// changes. Text that is not kept on this PC is read from Gmail again and not kept.
+fn read_again(conn: &mut Connection, job: &mut Job) -> Result<()> {
+    let old: Vec<(String, String, i64, Option<String>)> = conn.prepare("SELECT m.id, t.subject, m.sent_at, m.body_text FROM email_message m JOIN email_thread t ON t.id=m.thread_id
+            WHERE t.account_id=? AND m.sent_at>? AND COALESCE(json_extract(m.signals_json,'$.rules'),0)<? ORDER BY m.sent_at DESC")?
+        .query_map(params![job.account, now_ms() - AGAIN_DAYS * 86_400_000, signals::RULES], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?.collect::<rusqlite::Result<_>>()?;
+    let mut p = Progress { phase: "again", estimate: Some(old.len() as i64), ..Default::default() };
+    for part in old.chunks(PAGE) {
+        (job.report)(&p);
+        if job.cancel.load(Ordering::Relaxed) { return Err(Error::new("cancelled", "Stopped.")); }
+        let away: Vec<&String> = part.iter().filter(|m| m.3.is_none()).map(|m| &m.0).collect();
+        let (letters, _, fatal) = download(job.gmail, job.cancel, &away);
+        let mut found: HashMap<String, signals::Signals> = letters.iter().map(|m| (m.id.clone(), signals::extract(&m.subject, &m.text, dates::ms_to_local_date(m.sent_at)))).collect();
+        for (id, subject, at, text) in part { if let Some(t) = text { found.insert(id.clone(), signals::extract(subject, t, dates::ms_to_local_date(*at))); } }
+        let tx = conn.transaction()?;
+        for (id, ..) in part {
+            match found.get(id) {
+                Some(s) => { tx.execute("UPDATE email_message SET signals_json=? WHERE id=?", params![serde_json::to_string(s)?, id])?; }
+                // One message that cannot be read again keeps what was found before.
+                None if fatal.is_none() => { tx.execute("UPDATE email_message SET signals_json=json_set(signals_json,'$.rules',?) WHERE id=?", params![signals::RULES, id])?; }
+                None => continue,
+            }
+            tx.execute("UPDATE email_thread SET needs_analysis=1 WHERE id=(SELECT thread_id FROM email_message WHERE id=?)", [id])?;
+        }
+        tx.commit()?;
+        if let Some(e) = fatal { return Err(e); }
+        p.seen += part.len() as i64;
+    }
+    Ok(())
 }
 
 fn finish(conn: &Connection, run: &str, p: &Progress, r: &Result<()>) -> Result<()> {
@@ -194,20 +230,16 @@ fn remove(conn: &mut Connection, ids: &[String]) -> Result<()> {
     Ok(())
 }
 
-/// Downloads one page in parallel, then writes it in a single transaction.
-fn fetch_and_store(conn: &mut Connection, job: &mut Job, ids: &[String], p: &mut Progress) -> Result<()> {
-    let mut missing = vec![];
-    for id in ids {
-        if !conn.query_row("SELECT EXISTS(SELECT 1 FROM email_message WHERE id=?)", [id], |r| r.get::<_, bool>(0))? { missing.push(id); }
-    }
+/// Several messages at once. Returns those that arrived, how many could not be read, and
+/// the error that ended it early.
+fn download(gmail: &Gmail, cancel: &AtomicBool, ids: &[&String]) -> (Vec<Message>, usize, Option<Error>) {
     let next = AtomicUsize::new(0);
     let done: Mutex<Vec<Message>> = Mutex::new(vec![]);
     let failed = AtomicUsize::new(0);
     let fatal: Mutex<Option<Error>> = Mutex::new(None);
-    let (gmail, cancel) = (job.gmail, job.cancel);
     std::thread::scope(|s| {
-        for _ in 0..WORKERS.min(missing.len()) {
-            s.spawn(|| while let Some(id) = missing.get(next.fetch_add(1, Ordering::Relaxed)) {
+        for _ in 0..WORKERS.min(ids.len()) {
+            s.spawn(|| while let Some(id) = ids.get(next.fetch_add(1, Ordering::Relaxed)) {
                 if fatal.lock().unwrap().is_some() { return; }
                 match gmail.get(&format!("/messages/{}?format=full", percent(id)), cancel).and_then(|v| parse_message(&v)) {
                     Ok(m) => done.lock().unwrap().push(m),
@@ -218,15 +250,25 @@ fn fetch_and_store(conn: &mut Connection, job: &mut Job, ids: &[String], p: &mut
             });
         }
     });
+    (done.into_inner().unwrap(), failed.into_inner(), fatal.into_inner().unwrap())
+}
+
+/// Downloads one page in parallel, then writes it in a single transaction.
+fn fetch_and_store(conn: &mut Connection, job: &mut Job, ids: &[String], p: &mut Progress) -> Result<()> {
+    let mut missing = vec![];
+    for id in ids {
+        if !conn.query_row("SELECT EXISTS(SELECT 1 FROM email_message WHERE id=?)", [id], |r| r.get::<_, bool>(0))? { missing.push(id); }
+    }
+    let (letters, failed, fatal) = download(job.gmail, job.cancel, &missing);
     let tx = conn.transaction()?;
     let mut added = 0;
-    for m in done.into_inner().unwrap() {
+    for m in letters {
         if in_scope(job.scope, &m.labels) && store(&tx, job, &m)? { added += 1; }
     }
     tx.commit()?;
     p.added += added;
-    p.failed += failed.into_inner() as i64;
-    if let Some(e) = fatal.into_inner().unwrap() { return Err(e); }
+    p.failed += failed as i64;
+    if let Some(e) = fatal { return Err(e); }
     p.seen += ids.len() as i64;
     Ok(())
 }
@@ -298,6 +340,33 @@ mod tests {
         r.fake.forget_history();
         r.fake.receive("Bo <bo@example.com>", "Hi", "Hello there.", 0, &[]);
         assert_eq!(sync(&mut r, &Scope::default(), None).0.unwrap().added, 1);
+    }
+
+    #[test]
+    fn better_rules_reach_recent_mail_once_and_keep_decisions() {
+        for keep_text in [false, true] {
+            let mut r = rig();
+            let scope = Scope { keep_text, ..Default::default() };
+            r.fake.receive("Prof. Kim <kim@univ.example.edu>", "Your documents", "Could you please send your transcript by 20 January 2027?", 3, &[]);
+            r.fake.receive("Bo <bo@univ.example.edu>", "Form", "Could you please send the signed form?", 5, &[]);
+            r.fake.receive("Al <al@example.com>", "Long ago", "Could you please send your CV?", 90, &[]);
+            sync(&mut r, &scope, None).0.unwrap();
+            r.conn.execute("UPDATE email_suggestion SET status='dismissed' WHERE title LIKE '%Bo'", []).unwrap();
+            // As if an older version had read this mail and missed everything in the first message.
+            r.conn.execute("UPDATE email_message SET signals_json=json_remove(signals_json,'$.rules')", []).unwrap();
+            r.conn.execute("UPDATE email_message SET signals_json='{}' WHERE from_email='kim@univ.example.edu'", []).unwrap();
+            r.conn.execute("DELETE FROM email_suggestion WHERE title LIKE '%Kim'", []).unwrap();
+            let before = r.fake.requests();
+            let (out, log) = sync(&mut r, &scope, None);
+            assert!(out.is_ok() && log.iter().any(|p| p.phase == "again" && p.estimate == Some(2)), "{log:?}");
+            assert!(r.fake.requests() - before <= if keep_text { 2 } else { 4 }, "kept text needs no download");
+            assert_eq!(count(&r, "SELECT count(*) FROM email_suggestion WHERE kind='document' AND title='Send transcript to Prof. Kim' AND status='pending'"), 1);
+            assert_eq!(count(&r, "SELECT count(*) FROM email_suggestion WHERE title LIKE '%Bo' AND status<>'dismissed'"), 0, "what was dismissed stays dismissed");
+            assert_eq!(count(&r, "SELECT count(*) FROM email_message WHERE body_text IS NOT NULL"), if keep_text { 3 } else { 0 });
+            let before = r.fake.requests();
+            assert!(!sync(&mut r, &scope, None).1.iter().any(|p| p.phase == "again"));
+            assert!(r.fake.requests() - before <= 2, "only once");
+        }
     }
 
     #[test]

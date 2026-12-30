@@ -1,11 +1,11 @@
-import { AlarmClock, CalendarPlus, Check, CircleCheckBig, Copy, ExternalLink, FileText, Hourglass, Mail, MessageSquareReply, Paperclip, Reply, RotateCcw, Sparkles, Undo2, UserRoundPlus, X, type LucideIcon } from "lucide-react";
+import { AlarmClock, CalendarPlus, Check, CircleCheckBig, Copy, ExternalLink, FileText, Hourglass, ListChecks, Mail, MessageSquareReply, Paperclip, Reply, RotateCcw, Sparkles, Undo2, UserRoundPlus, X, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { AiBox, useAi, useWork } from "../components/ai";
+import { AiBox, Lines, useAi, useWork } from "../components/ai";
 import { loadMail, SyncBar, SyncButton } from "../components/mailsync";
 import { Due } from "../components/due";
 import { Btn, Dialog, Empty, Label, Menu, Note, QuietNote, SearchBox, Tag } from "../components/ui";
 import { kindIcon } from "../config";
-import { call, change, fmtDate, fmtTime, go, isoDay, toast, useData, useStore, words, type Row } from "../lib/core";
+import { call, change, fmtDate, fmtTime, go, isoDay, refresh, toast, useData, useStore, words, type Row } from "../lib/core";
 import { openRecord } from "../lib/nav";
 import { RefPicker } from "./records";
 
@@ -78,11 +78,35 @@ function Suggestion({ s, selected, onOpen, onAct, inThread }: { s: Row; selected
   );
 }
 
-/** A summary above the conversation, made by the model on this PC when asked. */
+/** Tasks that the model found. Each stands with its sentence, and only ticked ones are created. */
+function FoundTasks({ id, work }: { id: string; work: ReturnType<typeof useWork> }) {
+  const found: Row[] = work.result!.tasks, lost = work.result!.left_out;
+  const [rows, setRows] = useState<Row[]>(() => found.map((t) => ({ ...t, on: !t.known }))), [error, setError] = useState("");
+  const set = (i: number, p: Row) => { setError(""); setRows(rows.map((r, n) => (n === i ? { ...r, ...p } : r))); }, chosen = rows.filter((r) => r.on && !r.known);
+  const add = async () => {
+    try { const n = await call<number>("mail.tasks", { id, tasks: chosen.map(({ title, quote, part, date, time }) => ({ title, quote, part, date: date || null, time: date && time ? time : null })) }); refresh(); toast(`${n} task${n > 1 ? "s" : ""} created`, "good"); work.clear(); } catch (e: any) { setError(e.message); }
+  };
+  const body = !rows.length ? <Lines text={work.result!.text} /> : <div className="aitasks">{rows.map((r, i) => (
+    <div key={r.quote + r.title} className="aitask">
+      <input type="checkbox" className="box" aria-label={`Create ${r.title}`} checked={r.on && !r.known} disabled={!!r.known} onChange={(e) => set(i, { on: e.target.checked })} />
+      <div>
+        <div className="joined"><input className="field" aria-label="Name of the task" value={r.title} disabled={!!r.known} onChange={(e) => set(i, { title: e.target.value })} /><input type="date" className="field" aria-label={`Day for ${r.title}`} value={r.date ?? ""} disabled={!!r.known} onChange={(e) => set(i, { date: e.target.value, note: null })} /></div>
+        <p className="hint selectable">{r.from}: "{r.quote}"{r.known && <b> {r.known === "trash" ? "This task is in the trash." : "Already a task."}</b>}{r.note && r.on && !r.known && ` ${r.note}`}</p>
+      </div>
+    </div>
+  ))}</div>;
+  return (
+    <AiBox work={work} body={<>{body}{lost > 0 && <p className="hint">{lost} more {lost > 1 ? "ideas were" : "idea was"} left out, because {lost > 1 ? "their sentences do" : "its sentence does"} not stand in these messages.</p>}{error && <p className="error-text" role="alert">{error}</p>}</>}>
+      {rows.some((r) => !r.known) && <Btn kind="small primary" disabled={!chosen.length || chosen.some((r) => !r.title.trim())} onClick={add}>{chosen.length === 1 ? "Create 1 task" : `Create ${chosen.length} tasks`}</Btn>}
+    </AiBox>
+  );
+}
+
+/** Help above the conversation, from the model on this PC and only when asked. */
 function Brief({ id }: { id: string }) {
   const ai = useAi(), work = useWork();
   if (!ai) return null;
-  return <div className="brief">{!work.run && !work.result && !work.error && <Btn kind="small" icon={Sparkles} onClick={() => work.start({ action: "mail.summary", id })}>Summarise</Btn>}<AiBox work={work} /></div>;
+  return <div className="brief">{!work.run && !work.result && !work.error && <div style={{ display: "flex", gap: 6 }}><Btn kind="small" icon={Sparkles} onClick={() => work.start({ action: "mail.summary", id })}>Summarise</Btn><Btn kind="small" icon={ListChecks} tip={`${ai.name} looks for tasks in this conversation`} onClick={() => work.start({ action: "mail.tasks", id })}>Find tasks</Btn></div>}{work.result?.tasks ? <FoundTasks key={work.result.seconds} id={id} work={work} /> : <AiBox work={work} />}</div>;
 }
 
 /** The model writes a proposal. It becomes the draft only when the user takes it. */
